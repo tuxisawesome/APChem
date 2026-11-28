@@ -628,27 +628,52 @@
   // ── Formulas page filter ─────────────────────────────────────────────────
   // Formulas page: text filter + unit chips (?unit=N in the URL) + "Print" → two-column formula
   // sheets of exactly the formulas on screen, at most two pages per unit (styles: wiki.css § 24).
+  // Also "My formula sheets": custom sheets of chosen formulas, saved in localStorage
+  // (apchem.sheets = { active, list: [{ id, name, items: [formula anchor ids] }] }), shown with the
+  // "sheet" chip (?unit=sheet) and printed on at most two pages like a unit.
   function initFormulaFilter() {
     const input = $(".formula-filter");
     if (!input) return;
     const html = document.documentElement;
     html.classList.add("fx-page");
     const units = $$(".formula-unit"), chips = $$(".fx-unit"), printBtn = $(".fx-print");
+    const forms = $$(".formula-unit .admonition.formula[id]");
     const n = (s) => norm(s).replace(/\s+/g, " ");
+    const textOf = new Map(forms.map((f) => [f, n(f.textContent)]));   // before the + Sheet buttons go in
+    const titleOf = (f) => (($(".admonition-title", f) || {}).textContent || "").trim();
     let unit = new URLSearchParams(location.search).get("unit") || "all";
-    if (!units.some((u) => u.dataset.unit === unit)) unit = "all";
+    if (unit !== "sheet" && !units.some((u) => u.dataset.unit === unit)) unit = "all";
+
+    // ── my formula sheets: state ──
+    const my = $(".fx-my"), sheetChip = $(".fx-unit-sheet");
+    const DEFAULT_NAME = "My formula sheet";
+    const known = new Set(forms.map((f) => f.id));
+    function loadSheets() {
+      const d = store.get("sheets", null) || {};
+      const list = (Array.isArray(d.list) ? d.list : []).filter((s) => s && s.id).map((s) => ({
+        id: String(s.id), name: String(s.name || DEFAULT_NAME).slice(0, 60),
+        items: (Array.isArray(s.items) ? s.items : []).filter((id) => known.has(id)),   // formulas since renamed/removed drop out
+      }));
+      if (!list.length) list.push({ id: "s" + Date.now().toString(36), name: DEFAULT_NAME, items: [] });
+      return { active: list.some((s) => s.id === d.active) ? d.active : list[0].id, list };
+    }
+    let state = loadSheets();
+    const cur = () => state.list.find((s) => s.id === state.active) || state.list[0];
+    const saveSheets = () => store.set("sheets", state);
+    const inOrder = (ids) => { const set = new Set(ids); return forms.filter((f) => set.has(f.id)).map((f) => f.id); };
+    const formsOf = (ids) => { const set = new Set(ids); return forms.filter((f) => set.has(f.id)); };
 
     function apply() {
-      const raw = input.value.trim(), q = n(raw);
+      const raw = input.value.trim(), q = n(raw), mine = new Set(cur().items);
       let shown = 0;
       units.forEach((u) => {
-        const inUnit = unit === "all" || u.dataset.unit === unit;
+        const inUnit = unit === "all" || unit === "sheet" || u.dataset.unit === unit;
         let anyU = false;
         $$(".formula-group", u).forEach((g) => {
           const title = n(($("h3", g) || {}).textContent || "");
           let any = false;
           $$(".admonition.formula", g).forEach((f) => {
-            const hit = inUnit && (!q || n(f.textContent).includes(q) || title.includes(q));
+            const hit = inUnit && (unit !== "sheet" || mine.has(f.id)) && (!q || (textOf.get(f) || "").includes(q) || title.includes(q));
             f.hidden = !hit;
             if (hit) { any = true; shown++; }
           });
@@ -670,25 +695,34 @@
         el.hidden = !!(t && t.closest("[hidden]"));
       });
       $$(".az-group").forEach((g) => { g.hidden = !$$("a", g).some((a) => !a.hidden); });
-      ($(".fx-empty") || {}).hidden = shown > 0;
-      const label = q ? `Print these ${shown} formula${shown === 1 ? "" : "s"}`
+      const empty = $(".fx-empty");
+      if (empty) {
+        empty.hidden = shown > 0;
+        empty.textContent = unit === "sheet" && !mine.size
+          ? `“${cur().name}” is empty. Pick a unit and tap + Sheet on the formulas you want.`
+          : "No formulas match. Clear the filter or pick another unit.";
+      }
+      const label = unit === "sheet" ? `Print “${cur().name}” (${shown})`
+        : q ? `Print these ${shown} formula${shown === 1 ? "" : "s"}`
         : unit === "all" ? `Print all ${shown} formulas` : `Print Unit ${unit} formulas (${shown})`;
       if (printBtn) { $(".fx-print-label", printBtn).textContent = label; printBtn.disabled = !shown; }
       const url = new URL(location.href);
       if (unit === "all") url.searchParams.delete("unit"); else url.searchParams.set("unit", unit);
       if (url.href !== location.href) window.history.replaceState(window.history.state, "", url.href);
+      if (my) sheetUI();
     }
 
     // Printing: each unit becomes its own formula sheet of at most two pages (one sheet of paper,
     // double-sided), in two columns. Browsers split CSS columns across printed pages unreliably (Safari
     // slices boxes and falls back to one column), so every page is built here, and a unit too long for
-    // two pages is scaled down (--fx-s) until it fits.
+    // two pages is scaled down (--fx-s) until it fits. A custom sheet is packed the same way.
     // The printed page in CSS px: the smaller of Letter and A4 with 0.5in margins, less a little height
     // to spare. Safari prints 1 CSS px as 0.8pt (other browsers 0.75pt), so its page holds fewer px.
     const ua = navigator.userAgent, webkit = /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua);
     const PAGE_W = webkit ? 654 : 698, PAGE_H = webkit ? 880 : 940;
     const MAX_PAGES = 2, SCALE_STEP = 0.02, MIN_SCALE = 0.1, GAP = 8;
-    const PRINT_PX = 12.67, COL = (PAGE_W - 16) / 2 - 25, FULL = PAGE_W - 28, MIN_FIT = 0.72;   // 9.5pt formula text when printed
+    const MIN_READABLE = 0.6;   // a custom sheet takes no more formulas once its text would print under ~5.7pt
+    const COL = (PAGE_W - 16) / 2 - 25, FULL = PAGE_W - 28, MIN_FIT = 0.72;   // 9.5pt formula text when printed
     const sheets = document.createElement("div");
     sheets.className = "fx-sheets";
     sheets.setAttribute("aria-hidden", "true");
@@ -697,49 +731,38 @@
     function printCopy(el) {
       const c = el.cloneNode(true);
       [c, ...$$("[id]", c)].forEach((x) => x.removeAttribute("id"));
-      $$(".formula-src, .headerlink", c).forEach((x) => x.remove());
+      $$(".formula-src, .headerlink, .fx-add", c).forEach((x) => x.remove());
       return c;
     }
-    // Each formula's natural width at full print size, so it can stay in a column, shrink a little
-    // (--fx-fit), or span both columns.
-    function naturalWidths(forms) {
-      html.classList.add("fx-measuring");
-      const widths = new Map(forms.map((f) => {
-        let w = 0;
-        $$(".katex-display, table", f).forEach((el) => { w = Math.max(w, el.getBoundingClientRect().width); });
-        return [f, w * PRINT_PX / (parseFloat(getComputedStyle(f).fontSize) || 16)];
-      }));
-      html.classList.remove("fx-measuring");
-      return widths;
+    // The hidden page-sized box the sheets are measured in.
+    function measuring(fn) {
+      html.classList.add("fx-building");
+      sheets.style.width = PAGE_W + "px";
+      try { return fn(); } finally { sheets.style.width = ""; html.classList.remove("fx-building"); }
     }
-    // One block per formula showing; a topic heading stays with its first formula.
-    function unitBlocks(u) {
-      const blocks = [];
-      $$(".formula-group", u).filter((g) => !g.hidden).forEach((g) => {
-        let h3 = $("h3", g);
-        $$(".admonition.formula", g).filter((f) => !f.hidden).forEach((f) => {
-          const el = box("fx-atom"), form = printCopy(f);
-          if (h3) { el.append(printCopy(h3)); h3 = null; }
-          el.append(form);
-          blocks.push({ el, form, source: f });
-        });
+    // One block per formula, in page order; a topic heading stays with its first formula.
+    function blocksFrom(list) {
+      let group = null;
+      return list.map((f) => {
+        const el = box("fx-atom"), form = printCopy(f), g = f.closest(".formula-group");
+        if (g !== group) { group = g; const h3 = g && $("h3", g); if (h3) el.append(printCopy(h3)); }
+        el.append(form);
+        return { el, form };
       });
-      const widths = naturalWidths(blocks.map((b) => b.source));
-      blocks.forEach((b) => { b.natural = widths.get(b.source); });
-      return blocks;
     }
-    function sheetHead(u, count) {
+    function sheetHead(titleText, kind, count) {
       const head = box("fx-sheet-head"), title = document.createElement("p"), sub = document.createElement("p");
       const raw = input.value.trim(), site = (($(".brand span") || {}).textContent || "").trim();
       title.className = "fx-sh-title";
-      title.textContent = u.dataset.title;
+      title.textContent = titleText;
       sub.className = "fx-sh-sub";
-      sub.textContent = ["Formula sheet", site, `${count} formula${count === 1 ? "" : "s"}` + (raw ? ` matching “${raw}”` : ""),
+      sub.textContent = [kind, site, `${count} formula${count === 1 ? "" : "s"}` + (raw ? ` matching “${raw}”` : ""),
         new Date().toLocaleDateString()].filter(Boolean).join(" · ");
       head.append(title, sub);
       return head;
     }
     // Sort blocks onto two-column pages. Needs each block's height (.h) and whether it spans the page (.wide).
+    // pages.room is the height left on the last page.
     function packPages(head, blocks, gap) {
       const pages = [[head]];
       let room = PAGE_H - head.h - gap;
@@ -790,15 +813,33 @@
         i += placed || 1;
         if (i < blocks.length) newPage();
       }
+      pages.room = Math.max(0, room);
       return pages;
     }
-    // The largest scale at which this unit fits on MAX_PAGES pages.
-    function fitUnit(u) {
-      const blocks = unitBlocks(u), head = { el: sheetHead(u, blocks.length) };
+    // The largest scale at which these formulas fit on MAX_PAGES pages. Call inside measuring().
+    // Returns the scale, the pages, whether they fit, and how full the pages are (0–1) at that scale.
+    // With `only`, just checks whether they fit at that one scale (quicker).
+    const naturalOf = new Map();   // formula id → natural width at full print size (doesn't change)
+    function fitForms(titleText, kind, list, only) {
+      const blocks = blocksFrom(list), head = { el: sheetHead(titleText, kind, list.length) };
       const probe = box("fx-sheet"), cols = box("fx-cols"), col = box("fx-col");
       probe.append(head.el, cols);
       sheets.append(probe);
       cols.append(col, box("fx-col"));
+      // each formula's natural width at full print size, so it can stay in a column, shrink a little
+      // (--fx-fit), or span both columns
+      probe.style.setProperty("--fx-s", 1);
+      const todo = blocks.filter((b, i) => { b.id = list[i].id; b.natural = naturalOf.get(b.id); return b.natural === undefined; });
+      if (todo.length) {
+        todo.forEach((b) => col.append(b.el));
+        html.classList.add("fx-measuring");
+        todo.forEach((b) => {
+          b.natural = 0;
+          $$(".katex-display, table", b.form).forEach((el) => { b.natural = Math.max(b.natural, el.getBoundingClientRect().width); });
+          if (b.id) naturalOf.set(b.id, b.natural);
+        });
+        html.classList.remove("fx-measuring");
+      }
       const attempt = (s) => {
         probe.style.setProperty("--fx-s", s);
         blocks.forEach((b) => {
@@ -812,6 +853,7 @@
         blocks.forEach((b) => { b.h = b.el.getBoundingClientRect().height; });
         return packPages(head, blocks, GAP * s * s);
       };
+      if (only) { const fits = attempt(only).length <= MAX_PAGES; probe.remove(); return { fits }; }
       let s = 1;
       if (attempt(1).length > MAX_PAGES) {
         let lo = MIN_SCALE, hi = 1;
@@ -823,16 +865,16 @@
       }
       const pages = attempt(s);   // leaves every block sized for the scale chosen
       probe.remove();
-      return { s, pages };
+      const fill = Math.min(1, (pages.length - pages.room / PAGE_H) / MAX_PAGES);
+      return { s, pages, fits: pages.length <= MAX_PAGES, fill };
     }
+    const visibleIn = (root) => $$(".admonition.formula", root).filter((f) => !f.hidden && !f.closest("[hidden]"));
     function buildSheets() {
-      html.classList.add("fx-building");
-      sheets.style.width = PAGE_W + "px";
       sheets.textContent = "";
-      const fitted = units.filter((u) => !u.hidden).map(fitUnit);
-      sheets.style.width = "";
-      html.classList.remove("fx-building");
-      fitted.forEach(({ s, pages }, n) => {
+      const fitted = measuring(() => unit === "sheet"
+        ? [fitForms(cur().name || DEFAULT_NAME, "My formula sheet", visibleIn(units[0].parentElement))]
+        : units.filter((u) => !u.hidden).map((u) => fitForms(u.dataset.title, "Formula sheet", visibleIn(u))));
+      fitted.forEach(({ s, pages }, i) => {
         pages.forEach((items) => {
           const sheet = box("fx-sheet");
           sheet.style.setProperty("--fx-s", s);
@@ -845,12 +887,171 @@
           sheets.append(sheet);
         });
         // a one-page unit gets a blank back, so the next unit starts on its own sheet of paper
-        if (pages.length === 1 && n < fitted.length - 1) {
+        if (pages.length === 1 && i < fitted.length - 1) {
           const blank = box("fx-sheet");
-          blank.textContent = " ";
+          blank.textContent = " ";
           sheets.append(blank);
         }
       });
+    }
+
+    // ── my formula sheets: how a sheet fits, the + Sheet buttons, the panel ──
+    let fitCache = { key: null, r: null };
+    function sheetFit(ids, name) {
+      const key = name + "\n" + ids.join(" ");
+      if (fitCache.key !== key) {
+        fitCache = { key, r: ids.length ? measuring(() => fitForms(name || DEFAULT_NAME, "My formula sheet", formsOf(ids))) : null };
+      }
+      return fitCache.r;
+    }
+    const readable = (r) => !r || (r.fits && r.s >= MIN_READABLE);
+    // Whether these formulas still print at a readable size on two pages.
+    const fitsReadably = (ids) => !ids.length || measuring(() => fitForms(cur().name || DEFAULT_NAME, "My formula sheet", formsOf(ids), MIN_READABLE)).fits;
+    const ICON_PLUS = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
+    const ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7 9 19l-5.5-5.5 1.41-1.41L9 16.17 19.59 5.59z"/></svg>';
+    // Add formulas to the active sheet unless they'd make it print too small. Returns whether they went on.
+    function addToSheet(ids) {
+      const sh = cur(), next = inOrder(sh.items.concat(ids));
+      if (next.length === sh.items.length) return true;
+      if (!fitsReadably(next)) return false;
+      sh.items = next;
+      saveSheets();
+      return true;
+    }
+    function toggle(f) {
+      const sh = cur();
+      if (sh.items.includes(f.id)) {
+        sh.items = sh.items.filter((id) => id !== f.id);
+        saveSheets();
+      } else if (!addToSheet([f.id])) {
+        toast(`“${sh.name}” is full: adding “${titleOf(f)}” would make the text too small to read on two pages.`, null, null, 5000);
+        return;
+      }
+      apply();
+    }
+    function syncButtons() {
+      const mine = new Set(cur().items), name = cur().name;
+      forms.forEach((f) => {
+        const b = f.__fxAdd, on = mine.has(f.id);
+        if (!b || b.__on === on) { if (b) b.title = on ? `Remove from “${name}”` : `Add to “${name}”`; return; }
+        b.__on = on;
+        b.setAttribute("aria-pressed", String(on));
+        b.innerHTML = on ? `${ICON_CHECK}<span>On sheet</span>` : `${ICON_PLUS}<span>Sheet</span>`;
+        b.title = on ? `Remove from “${name}”` : `Add to “${name}”`;
+      });
+    }
+    function sheetUI() {
+      const sh = cur(), q = (c) => $(c, my);
+      syncButtons();
+      // sheet picker + name
+      const pick = q(".fx-my-pick");
+      pick.innerHTML = state.list.map((s) => `<option value="${esc(s.id)}">${esc(s.name || DEFAULT_NAME)} (${s.items.length})</option>`).join("");
+      pick.value = sh.id;
+      pick.hidden = state.list.length < 2;
+      const name = q(".fx-my-name");
+      if (document.activeElement !== name) name.value = sh.name;
+      // the chip
+      if (sheetChip) {
+        $(".fx-chip-name", sheetChip).textContent = sh.name || DEFAULT_NAME;
+        $("span", sheetChip).textContent = sh.items.length;
+        sheetChip.title = `Show only the formulas on “${sh.name}”`;
+      }
+      const view = q(".fx-my-view");
+      $("span", view).textContent = unit === "sheet" ? "Back to all formulas" : "Show this sheet";
+      view.setAttribute("aria-pressed", String(unit === "sheet"));
+      // add all showing: only in the unit/filter views
+      const addall = q(".fx-my-addall"), mine = new Set(sh.items);
+      const missing = unit === "sheet" ? [] : forms.filter((f) => !f.hidden && !mine.has(f.id));
+      addall.hidden = unit === "sheet";
+      addall.disabled = !missing.length;
+      addall.textContent = missing.length ? `Add all ${missing.length} showing` : "All showing are on it";
+      q(".fx-my-clear").disabled = !sh.items.length;
+      // how it prints
+      const r = sheetFit(sh.items, sh.name), bar = $(".fx-my-bar span", my), status = q(".fx-my-status");
+      let text, cls = "";
+      if (!r) { text = "Empty. Tap + Sheet on any formula below to add it."; bar.style.width = "0%"; }
+      else {
+        const count = `${sh.items.length} formula${sh.items.length === 1 ? "" : "s"}`;
+        if (r.s >= 1) {
+          text = `${count} · ${r.pages.length === 1 ? "fits on one page" : "fits on both sides of one page"} at full size · ${Math.round(r.fill * 100)}% full`;
+          bar.style.width = Math.max(2, r.fill * 100) + "%";
+        } else {
+          text = `${count} · text shrunk to ${Math.round(r.s * 100)}% to stay on both sides of one page`;
+          cls = r.s < 0.8 ? "is-tight" : "is-shrunk";
+          bar.style.width = "100%";
+        }
+        if (!readable(r)) { text = `${count} · too many to read on two pages: remove a few before printing`; cls = "is-full"; }
+      }
+      status.textContent = text;
+      my.dataset.state = cls;
+    }
+    if (my) {
+      my.hidden = false;
+      if (sheetChip) sheetChip.hidden = false;
+      forms.forEach((f) => {
+        const t = $(".admonition-title", f);
+        if (!t) return;
+        const b = f.__fxAdd = document.createElement("button");
+        b.type = "button";
+        b.className = "fx-add";
+        b.addEventListener("click", (e) => { e.preventDefault(); toggle(f); });
+        t.prepend(b);
+      });
+      const q = (c) => $(c, my);
+      q(".fx-my-pick").onchange = (e) => { state.active = e.target.value; saveSheets(); apply(); };
+      let nameTimer = 0;
+      q(".fx-my-name").oninput = (e) => {
+        cur().name = e.target.value.slice(0, 60);
+        clearTimeout(nameTimer);
+        nameTimer = setTimeout(() => { saveSheets(); apply(); }, 250);
+      };
+      q(".fx-my-name").onblur = (e) => { if (!e.target.value.trim()) { cur().name = DEFAULT_NAME; saveSheets(); apply(); } };
+      q(".fx-my-new").onclick = () => {
+        let k = state.list.length + 1;
+        while (state.list.some((s) => s.name === `Formula sheet ${k}`)) k++;
+        const sh = { id: "s" + Date.now().toString(36), name: `Formula sheet ${k}`, items: [] };
+        state.list.push(sh);
+        state.active = sh.id;
+        saveSheets();
+        apply();
+        const nm = q(".fx-my-name");
+        nm.focus(); nm.select();
+      };
+      q(".fx-my-del").onclick = () => {
+        const sh = cur();
+        if (!confirm(`Delete “${sh.name}”${sh.items.length ? ` and its ${plural(sh.items.length, "formula")}` : ""}? This can't be undone.`)) return;
+        state.list = state.list.filter((s) => s !== sh);
+        if (!state.list.length) state.list.push({ id: "s" + Date.now().toString(36), name: DEFAULT_NAME, items: [] });
+        state.active = state.list[0].id;
+        saveSheets();
+        apply();
+      };
+      q(".fx-my-view").onclick = () => { unit = unit === "sheet" ? "all" : "sheet"; apply(); };
+      q(".fx-my-addall").onclick = () => {
+        const ids = forms.filter((f) => !f.hidden).map((f) => f.id);
+        if (addToSheet(ids)) { apply(); return; }
+        // too many at once: add as many as still fit, in page order
+        const sh = cur(), mine = new Set(sh.items), todo = ids.filter((id) => !mine.has(id));
+        let lo = 0, hi = todo.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          if (fitsReadably(inOrder(sh.items.concat(todo.slice(0, mid))))) lo = mid; else hi = mid - 1;
+        }
+        if (lo) addToSheet(todo.slice(0, lo));
+        toast(lo ? `Added ${lo} of ${todo.length}: the rest won't fit on two pages at a readable size.`
+          : `“${sh.name}” is full: no more formulas fit on two pages at a readable size.`, null, null, 5000);
+        apply();
+      };
+      q(".fx-my-clear").onclick = () => {
+        const sh = cur();
+        if (!confirm(`Take all ${plural(sh.items.length, "formula")} off “${sh.name}”?`)) return;
+        sh.items = [];
+        saveSheets();
+        apply();
+      };
+      window.addEventListener("storage", (e) => { if (e.key === "apchem.sheets") { state = loadSheets(); apply(); } });
+      // the fit depends on the fonts: check again once they've loaded
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitCache.key = null; sheetUI(); });
     }
 
     input.oninput = apply;
@@ -1914,6 +2115,7 @@
         <div class="set-row"><button class="btn" type="button" id="set-export">Export data</button>
           <label class="btn set-import">Import data<input type="file" accept="application/json" id="set-import" hidden></label>
           <button class="btn danger" type="button" id="set-reset">Reset study time</button></div>
+        <p class="set-hint">Export and Import also carry your bookmarks, recently viewed pages, focus log and custom formula sheets.</p>
         <p class="set-ok" id="set-study-ok" hidden></p></section>`;
     applyTheme(themePref());
     $("#set-name").onsubmit = (e) => { e.preventDefault(); store.set("name", $("#set-name-input").value.trim()); store.set("namePromptDismissed", true); flash("#set-name-ok", "Saved ✓"); };
@@ -1941,7 +2143,7 @@
     window.addEventListener("apchem-sw", refreshAppCard);
     window.addEventListener("apchem-install", refreshAppCard);
     $("#set-export").onclick = () => {
-      const blob = new Blob([JSON.stringify({ study: studyData(), prefs: prefs(), name: getName(), bookmarks: bookmarks(), recent: listOf("recent"), focusDays: focusDays() }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ study: studyData(), prefs: prefs(), name: getName(), bookmarks: bookmarks(), recent: listOf("recent"), focusDays: focusDays(), sheets: store.get("sheets", null) }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `apchem-study-${dayKey()}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
@@ -1961,6 +2163,12 @@
           const f = focusDays();
           Object.entries(d.focusDays).forEach(([k, v]) => { const c = f[k] || { n: 0, s: 0 }; f[k] = { n: Math.max(c.n, +(v || {}).n || 0), s: Math.max(c.s, +(v || {}).s || 0) }; });
           store.set("focusDays", f);
+        }
+        if (d.sheets && Array.isArray(d.sheets.list)) {   // custom formula sheets: add the ones not here yet
+          const mine = store.get("sheets", null) || { list: [] }, list = Array.isArray(mine.list) ? mine.list : [];
+          const have = new Set(list.map((s) => s && s.id));
+          const add = d.sheets.list.filter((s) => s && s.id && !have.has(s.id) && Array.isArray(s.items));
+          if (add.length) store.set("sheets", { active: mine.active || add[0].id, list: list.filter((s) => s && (s.items || []).length).concat(add) });
         }
         flash("#set-study-ok", "Imported ✓");
       }).catch(() => flash("#set-study-ok", "That file couldn't be read."));

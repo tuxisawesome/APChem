@@ -196,7 +196,7 @@ drawer, greeting (`data/greetings.yml`, name in localStorage via Settings), rand
 study-time tracker (localStorage `apchem.study`), countdowns (from `data/schedule.yml`), PDF preview
 modal (`.rc-preview[data-pdf]`), scan lightbox (`.source-chip` / `.scan-open` with `data-nb`,
 `data-pages`, `data-base`), Formulas filter (text + unit chips, `?unit=N`) and **Print** → a two-column
-formula sheet of the formulas showing, at most two pages per unit (`buildSheets` packs the pages and scales long units, styles under `.fx-sheets`), Settings page (`#wiki-settings`), 3D NH₃ on the home
+formula sheet of the formulas showing, at most two pages per unit (`buildSheets` packs the pages and scales long units, styles under `.fx-sheets`), **My formula sheets** (`.fx-my` panel, a `+ Sheet` button on each formula, the `?unit=sheet` chip): custom sheets saved in `apchem.sheets`, printed on at most two pages, refusing formulas once the text would drop below `MIN_READABLE` (60%), Settings page (`#wiki-settings`), 3D NH₃ on the home
 page, and the app features below. Also:
 
 - **Saved pages:** bookmark button by each page title (`apchem.bookmarks`), recently viewed
@@ -220,7 +220,7 @@ page, and the app features below. Also:
 - **Bottom tab bar** (`.tabbar` in `base.html`): only in the Home Screen app at ≤ 1023px
   (`html.standalone`); replaces the top bar's menu and search buttons.
 
-Settings → Export/Import carries study time, bookmarks, history and the focus log. Personal data
+Settings → Export/Import carries study time, bookmarks, history, the focus log and custom formula sheets. Personal data
 never leaves the browser.
 
 ## Installable offline app (PWA)

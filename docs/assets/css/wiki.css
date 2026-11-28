@@ -831,6 +831,43 @@ html.wm-open { overflow: hidden; }
 .fx-print { flex: none; margin-left: auto; }
 .fx-print:disabled { opacity: .5; cursor: default; }
 .prose .fx-empty { color: var(--fg-3); font-style: italic; }
+/* my formula sheets: the panel, the sheet chip, the + Sheet button on each formula */
+.fx-unit-sheet { border-style: dashed; }
+.fx-unit-sheet[hidden], .fx-my[hidden], .fx-my [hidden] { display: none !important; }
+.fx-unit-sheet .icon { width: 1.05em; height: 1.05em; vertical-align: 0; }
+.fx-chip-name { max-width: 14em; overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
+.fx-my { margin: 0 0 1.2em; padding: 12px 16px 6px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
+.fx-my-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.prose .fx-my-title { margin: 0; font-weight: 650; }
+.fx-my-title .icon { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--accent); }
+.fx-my-note { font-size: .8125rem; color: var(--fg-3); }
+.fx-my-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.fx-my-pick, .fx-my-name {
+  min-height: 36px; padding: .35em .7em; border-radius: var(--r-md); border: 1px solid var(--line-2);
+  font: inherit; font-size: .9rem; color: var(--fg); background: var(--surface);
+}
+.fx-my-pick { max-width: 16rem; }
+.fx-my-name { flex: 1 1 12rem; min-width: 0; }
+.fx-my-pick:focus-visible, .fx-my-name:focus { outline: 2px solid var(--accent-line); outline-offset: 0; border-color: var(--accent-line); }
+.fx-my .btn:disabled { opacity: .5; cursor: default; }
+.fx-my-view[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft-2); }
+.fx-my-meter { margin: 12px 0 0; }
+.fx-my-bar { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.fx-my-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent-solid); transition: width .2s var(--ease); }
+.fx-my[data-state="is-shrunk"] .fx-my-bar span { background: var(--ok); }
+.fx-my[data-state="is-tight"] .fx-my-bar span { background: var(--warn-fg); }
+.fx-my[data-state="is-full"] .fx-my-bar span { background: var(--danger); }
+.prose .fx-my-status { margin: 6px 0 0; font-size: .875rem; color: var(--fg-2); }
+.fx-my[data-state="is-full"] .fx-my-status { color: var(--danger); }
+.prose .fx-my-hint { margin: 10px 0 .6em; font-size: .8125rem; color: var(--fg-3); }
+.prose .admonition.formula > .admonition-title .fx-add {
+  float: right; display: inline-flex; align-items: center; gap: .25em; margin: -.15em 0 0 .6em; padding: .15em .55em .15em .4em;
+  border-radius: var(--r-sm); border: 1px solid var(--line-2); cursor: pointer; font: inherit; font-size: .8em; font-weight: 550;
+  color: var(--fg-2); background: var(--surface); transition: color .12s var(--ease), border-color .12s var(--ease), background .12s var(--ease);
+}
+.prose .admonition.formula > .admonition-title .fx-add:hover { color: var(--fg); background: var(--surface-2); }
+.prose .admonition.formula > .admonition-title .fx-add[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft-2); }
+.fx-add .icon { width: 1.1em; height: 1.1em; vertical-align: 0; }
 /* measuring for the printed sheet: equations can't wrap (natural width); tables can (narrowest width) */
 html.fx-measuring .admonition.formula .katex-display { width: max-content !important; max-width: none !important; }
 html.fx-measuring .admonition.formula table { width: min-content !important; max-width: none !important; }

@@ -79,10 +79,31 @@ def m_formulas(site, page, args):
         n, count = int(u["number"]), sum(len(site.formulas[p.src]) for p in pages)
         chips.append(f'<button type="button" class="qt-chip fx-unit" data-unit="{n}" aria-pressed="false" '
                      f'title="Unit {n} · {esc(u["title"])}">Unit {n} · {esc(u.get("short") or u["title"])} <span>{count}</span></button>')
+    # custom formula sheets saved in the browser (wiki.js → initFormulaFilter fills these in)
+    chips.append('<button type="button" class="qt-chip fx-unit fx-unit-sheet" data-unit="sheet" aria-pressed="false" hidden>'
+                 f'{icon("file-document-edit-outline")}<b class="fx-chip-name">My formula sheet</b> <span>0</span></button>')
+    mine = ('<section class="fx-my" aria-label="My formula sheets" hidden>'
+            f'<div class="fx-my-head"><p class="fx-my-title">{icon("file-document-edit-outline")} My formula sheets</p>'
+            '<span class="fx-my-note">Saved in this browser · always prints on 2 pages or fewer</span></div>'
+            '<div class="fx-my-row">'
+            '<select class="fx-my-pick" aria-label="Choose a formula sheet"></select>'
+            '<input type="text" class="fx-my-name" maxlength="60" aria-label="Sheet name" placeholder="Name this sheet">'
+            '<button type="button" class="btn fx-my-new">New sheet</button>'
+            '<button type="button" class="btn danger fx-my-del">Delete</button></div>'
+            '<div class="fx-my-meter"><div class="fx-my-bar" aria-hidden="true"><span></span></div>'
+            '<p class="fx-my-status" aria-live="polite"></p></div>'
+            '<div class="fx-my-row">'
+            f'<button type="button" class="btn fx-my-view">{icon("eye-outline")}<span>Show this sheet</span></button>'
+            '<button type="button" class="btn fx-my-addall">Add all showing</button>'
+            '<button type="button" class="btn fx-my-clear">Clear sheet</button></div>'
+            '<p class="fx-my-hint">Tap <b>+ Sheet</b> on any formula below to put it on the sheet you\'re building. '
+            'The sheet shrinks its text to stay on one double-sided page, and stops taking formulas once the text would get too small to read.</p>'
+            '</section>')
     head = ('<div class="formula-tools"><input type="search" class="formula-filter" '
             'placeholder="Filter formulas… (e.g. Kp, molarity, q)" aria-label="Filter formulas"></div>'
             f'<div class="fx-bar"><div class="fx-units" role="group" aria-label="Show the formulas from one unit">{"".join(chips)}</div>'
             f'<button type="button" class="btn btn-primary fx-print">{icon("printer")}<span class="fx-print-label">Print all {total} formulas</span></button></div>'
+            + mine +
             '<details class="az-details"><summary>A–Z index of formula names</summary>' + "".join(idx) + "</details>"
             '<p class="fx-empty" hidden>No formulas match. Clear the filter or pick another unit.</p>')
     return _block(head) + "\n".join(out)
