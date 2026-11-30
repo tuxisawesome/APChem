@@ -207,6 +207,10 @@ input::placeholder { color: var(--fg-3); }
 .site-footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; padding: 16px max(20px, var(--safe-right)) calc(18px + var(--safe-bottom)) max(20px, var(--safe-left)); font-size: .8125rem; color: var(--fg-3); }
 .site-footer a { color: var(--fg-2); }
 .site-footer a:hover { color: var(--accent); }
+/* language switch (wiki.js → initLanguage remembers the choice) */
+.lang-switch { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.lang-switch .icon { width: 1.15em; height: 1.15em; vertical-align: 0; }
+.lang-switch a[aria-current] { color: var(--fg); font-weight: 600; }
 
 /* ── 6. sidebar nav ─────────────────────────────────────────────────────── */
 .site-nav {
@@ -842,13 +846,14 @@ html.wm-open { overflow: hidden; }
 .fx-my-title .icon { width: 1.15em; height: 1.15em; vertical-align: -.2em; color: var(--accent); }
 .fx-my-note { font-size: .8125rem; color: var(--fg-3); }
 .fx-my-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
-.fx-my-pick, .fx-my-name {
+.fx-my-pick, .fx-my-name, .set-select {
   min-height: 36px; padding: .35em .7em; border-radius: var(--r-md); border: 1px solid var(--line-2);
   font: inherit; font-size: .9rem; color: var(--fg); background: var(--surface);
 }
 .fx-my-pick { max-width: 16rem; }
 .fx-my-name { flex: 1 1 12rem; min-width: 0; }
-.fx-my-pick:focus-visible, .fx-my-name:focus { outline: 2px solid var(--accent-line); outline-offset: 0; border-color: var(--accent-line); }
+.set-select { min-width: 14rem; max-width: 100%; }
+.fx-my-pick:focus-visible, .fx-my-name:focus, .set-select:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 0; border-color: var(--accent-line); }
 .fx-my .btn:disabled { opacity: .5; cursor: default; }
 .fx-my-view[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft-2); }
 .fx-my-meter { margin: 12px 0 0; }
@@ -1354,3 +1359,11 @@ html.standalone .skip-link { display: none; }
   :root, :root[data-tool] { --tb-space: 0px; }
   .tb-panel, :root[data-tool] .tb-panel { display: none !important; }
 }
+
+/* ── 28. Chinese pages (zh/) ────────────────────────────────────────────── */
+/* system CJK fonts only (no downloads): Latin text keeps Geist, Chinese uses the computer's own font */
+:root:lang(zh) {
+  --font-sans: "Geist", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --font-quote: "Newsreader", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+}
+:lang(zh) .prose { line-height: 1.8; }

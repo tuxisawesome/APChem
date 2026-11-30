@@ -12,135 +12,135 @@
 
   <section class="hero" aria-labelledby="home-greeting">
     <div class="hero-text">
-      <p class="hero-kicker">{{ course.name or "AP Chemistry" }} · {{ course.teacher }} · {{ course.year }}</p>
-      <h1 class="hero-greeting" id="home-greeting">Hello!</h1>
-      <p class="hero-sub" id="home-sub">Your AP Chemistry notes, digitized.</p>
+      <p class="hero-kicker">{{ course.name or t("AP Chemistry") }} · {{ course.teacher }} · {{ course.year }}</p>
+      <h1 class="hero-greeting" id="home-greeting">{{ t("Hello!") }}</h1>
+      <p class="hero-sub" id="home-sub">{{ t("Your AP Chemistry notes, digitized.") }}</p>
 
       <form class="name-prompt" id="name-prompt" hidden>
-        <label for="name-prompt-input">What should I call you?</label>
+        <label for="name-prompt-input">{{ t("What should I call you?") }}</label>
         <div class="np-row">
-          <input id="name-prompt-input" type="text" maxlength="40" autocomplete="given-name" placeholder="Your name">
-          <button type="submit" class="btn btn-primary">Save</button>
+          <input id="name-prompt-input" type="text" maxlength="40" autocomplete="given-name" placeholder="{{ t("Your name") }}">
+          <button type="submit" class="btn btn-primary">{{ t("Save") }}</button>
         </div>
       </form>
 
       <div class="hero-actions">
-        <a class="btn btn-primary" href="{{ rel('formulas/') }}">{{ icon('function-variant') }} Formulas</a>
-        <a class="btn" href="{{ rel('memorize/') }}">{{ icon('brain') }} Memorize</a>
-        <a class="btn" id="home-current-unit" href="{{ rel('units/') }}">{{ icon('book-open-page-variant-outline') }} <span>All units</span></a>
+        <a class="btn btn-primary" href="{{ rel('formulas/') }}">{{ icon('function-variant') }} {{ t("Formulas") }}</a>
+        <a class="btn" href="{{ rel('memorize/') }}">{{ icon('brain') }} {{ t("Memorize") }}</a>
+        <a class="btn" id="home-current-unit" href="{{ rel('units/') }}">{{ icon('book-open-page-variant-outline') }} <span>{{ t("All units") }}</span></a>
       </div>
       <a class="continue-card" id="continue-reading" href="{{ rel('') }}" hidden>
-        <span class="cr-label">{{ icon('history') }} Continue reading</span>
+        <span class="cr-label">{{ icon('history') }} {{ t("Continue reading") }}</span>
         <span class="cr-title"></span>
         <span class="cr-bar"><span></span></span>
       </a>
     </div>
     <div class="hero-art">
-      <div class="hero-3d" id="hero-molecule" role="img" aria-label="Rotating 3D model of ammonia, NH3 (drag to spin)">
-        <span class="mol-caption">NH₃ · drag to spin</span>
+      <div class="hero-3d" id="hero-molecule" role="img" aria-label="{{ t("Rotating 3D model of ammonia, NH3 (drag to spin)") }}">
+        <span class="mol-caption">NH₃ · {{ t("drag to spin") }}</span>
       </div>
     </div>
   </section>
 
   <section class="quote-card" id="quote-card" aria-live="polite">
     <div class="qc-mark" aria-hidden="true">“</div>
-    <div class="qc-kicker" id="quote-kicker">Quote of the day</div>
+    <div class="qc-kicker" id="quote-kicker">{{ t("Quote of the day") }}</div>
     <blockquote class="qc-text" id="quote-text">{{ (wiki.quotes[0].text if wiki.quotes else "") }}</blockquote>
     <div class="qc-foot">
       <cite id="quote-who">— {{ (wiki.quotes[0].who if wiki.quotes else "") }}</cite>
       <div class="qc-actions">
-        <a href="{{ rel('quotes/') }}" class="qc-all" id="quote-all">All quotes {{ icon('arrow-right') }}</a>
-        <button type="button" class="qc-next" id="quote-next" title="Another quote">{{ icon('refresh') }} Another</button>
+        <a href="{{ rel('quotes/') }}" class="qc-all" id="quote-all">{{ t("All quotes") }} {{ icon('arrow-right') }}</a>
+        <button type="button" class="qc-next" id="quote-next" title="{{ t("Another quote") }}">{{ icon('refresh') }} {{ t("Another") }}</button>
       </div>
     </div>
   </section>
 
-  <h2 class="home-h2">{{ icon('chart-box-outline') }} Study stats</h2>
+  <h2 class="home-h2">{{ icon('chart-box-outline') }} {{ t("Study stats") }}</h2>
   <section class="stat-grid">
     <article class="stat-card" id="study-card">
-      <header>{{ icon('timer-outline') }} Study time <a class="sc-hint sc-focus" href="{{ rel('focus/') }}">Focus timer {{ icon('arrow-right') }}</a></header>
-      <div class="sc-big"><span id="st-today">0m</span><small>today</small></div>
+      <header>{{ icon('timer-outline') }} {{ t("Study time") }} <a class="sc-hint sc-focus" href="{{ rel('focus/') }}">{{ t("Focus timer") }} {{ icon('arrow-right') }}</a></header>
+      <div class="sc-big"><span id="st-today">0m</span><small>{{ t("today") }}</small></div>
       <div class="sc-row">
-        <div><b id="st-week">0m</b><small>this week</small></div>
-        <div><b id="st-total">0m</b><small>all time</small></div>
-        <div><b id="st-streak">0</b><small>day streak</small></div>
+        <div><b id="st-week">0m</b><small>{{ t("this week") }}</small></div>
+        <div><b id="st-total">0m</b><small>{{ t("all time") }}</small></div>
+        <div><b id="st-streak">0</b><small>{{ t("day streak") }}</small></div>
       </div>
-      <div class="sc-spark" id="st-spark" aria-label="Study time, last 14 days"></div>
+      <div class="sc-spark" id="st-spark" aria-label="{{ t("Study time, last 14 days") }}"></div>
     </article>
 
     <article class="stat-card" id="countdown-card">
-      <header>{{ icon('calendar-clock-outline') }} Countdowns</header>
+      <header>{{ icon('calendar-clock-outline') }} {{ t("Countdowns") }}</header>
       <div class="cd-unit" id="cd-unit"></div>
       <div class="cd-progress"><div class="cd-bar" id="cd-bar"></div></div>
       <ul class="cd-list" id="cd-list"></ul>
     </article>
 
     <article class="stat-card" id="notes-card">
-      <header>{{ icon('notebook-outline') }} My notes</header>
-      <div class="sc-big"><span>{{ stats.topic_pages or 0 }}</span><small>topic pages</small></div>
+      <header>{{ icon('notebook-outline') }} {{ t("My notes") }}</header>
+      <div class="sc-big"><span>{{ stats.topic_pages or 0 }}</span><small>{{ t("topic pages") }}</small></div>
       <div class="sc-grid">
-        <div><b>{{ "{:,}".format(stats.words or 0) }}</b><small>words</small></div>
-        <div><b>{{ stats.formulas or 0 }}</b><small>formulas</small></div>
-        <div><b>{{ stats.diagrams or 0 }}</b><small>diagrams</small></div>
-        <div><b>{{ stats.rice_tables or 0 }}</b><small>RICE tables</small></div>
-        <div><b>{{ stats.notebook_pages or 0 }}</b><small>notebook pages</small></div>
-        <div><b>{{ stats.units_covered or 0 }}/{{ stats.units_total or 11 }}</b><small>units covered</small></div>
+        <div><b>{{ "{:,}".format(stats.words or 0) }}</b><small>{{ t("words") }}</small></div>
+        <div><b>{{ stats.formulas or 0 }}</b><small>{{ t("formulas") }}</small></div>
+        <div><b>{{ stats.diagrams or 0 }}</b><small>{{ t("diagrams") }}</small></div>
+        <div><b>{{ stats.rice_tables or 0 }}</b><small>{{ t("RICE tables") }}</small></div>
+        <div><b>{{ stats.notebook_pages or 0 }}</b><small>{{ t("notebook pages") }}</small></div>
+        <div><b>{{ stats.units_covered or 0 }}/{{ stats.units_total or 11 }}</b><small>{{ t("units covered") }}</small></div>
       </div>
-      <footer>~{{ stats.reading_minutes or 1 }} min to read everything{% if stats.last_updated %} · updated {{ stats.last_updated|nice_date }}{% endif %}</footer>
+      <footer>{{ t("~{n} min to read everything", n=stats.reading_minutes or 1) }}{% if stats.last_updated %} · {{ t("updated {date}", date=stats.last_updated|nice_date) }}{% endif %}</footer>
     </article>
   </section>
 
   <div class="home-cols your-pages" id="your-pages" hidden>
     <section id="yp-saved">
-      <h2 class="home-h2">{{ icon('bookmark-outline') }} Saved pages</h2>
+      <h2 class="home-h2">{{ icon('bookmark-outline') }} {{ t("Saved pages") }}</h2>
       <div class="recent-list" id="yp-saved-list"></div>
     </section>
     <section id="yp-recent">
-      <h2 class="home-h2">{{ icon('history') }} Recently viewed</h2>
+      <h2 class="home-h2">{{ icon('history') }} {{ t("Recently viewed") }}</h2>
       <div class="recent-list" id="yp-recent-list"></div>
     </section>
   </div>
 
   <div class="home-cols">
     <section>
-      <h2 class="home-h2">{{ icon('view-dashboard-outline') }} Units</h2>
+      <h2 class="home-h2">{{ icon('view-dashboard-outline') }} {{ t("Units") }}</h2>
       <div class="unit-list">
         {% for u in wiki.schedule.units %}
         {% set n = (stats.unit_pages or {}).get(u.number|string, 0) %}
         <a class="unit-row" data-start="{{ u.start }}" data-end="{{ (u.exam or {}).date or u.end }}" href="{{ rel('units/' ~ u.slug ~ '/') }}">
           <span class="ur-num">{{ u.number }}</span>
           <span class="ur-title">{{ u.title }}</span>
-          <span class="ur-meta">{% if n %}{{ n }} page{{ "s" if n != 1 }}{% else %}—{% endif %}</span>
+          <span class="ur-meta">{% if n %}{{ t("{n} page", n=n) if n == 1 else t("{n} pages", n=n) }}{% else %}—{% endif %}</span>
         </a>
         {% endfor %}
       </div>
     </section>
     <section>
-      <h2 class="home-h2">{{ icon('history') }} Latest notes</h2>
+      <h2 class="home-h2">{{ icon('history') }} {{ t("Latest notes") }}</h2>
       <div class="recent-list">
         {% for r in stats.recent or [] %}
-        <a class="recent-row" href="{{ rel(r.url) }}">
+        <a class="recent-row" href="{{ arel(r.url) }}">
           <span class="rr-title">{{ r.title }}</span>
-          <span class="rr-meta">Unit {{ r.unit }}{% if r.date_label %} · {{ r.date_label }}{% endif %}</span>
+          <span class="rr-meta">{{ t("Unit {n}", n=r.unit) }}{% if r.date_label %} · {{ r.date_label }}{% endif %}</span>
         </a>
         {% else %}
-        <p>No notes yet.</p>
+        <p>{{ t("No notes yet.") }}</p>
         {% endfor %}
       </div>
     </section>
   </div>
 
-  <h2 class="home-h2">{{ icon('file-pdf-box') }} Reference sheets</h2>
+  <h2 class="home-h2">{{ icon('file-pdf-box') }} {{ t("Reference sheets") }}</h2>
   <section class="resource-grid">
     {% for r in wiki.resources %}
-    {% set href = rel('assets/resources/' ~ r.file) %}
+    {% set href = arel('assets/resources/' ~ r.file) %}
     <div class="resource-card">
       <div class="rc-icon">{{ icon(r.icon or 'file-pdf-box') or icon('file-pdf-box') }}</div>
       <div class="rc-title">{{ r.title }}</div>
       <div class="rc-desc">{{ r.description }}</div>
       <div class="rc-actions">
-        <button type="button" class="btn rc-preview" data-pdf="{{ href }}" data-title="{{ r.title }}">{{ icon('eye-outline') }} Preview</button>
-        <a class="btn btn-primary" href="{{ href }}" download>{{ icon('download') }} Download</a>
+        <button type="button" class="btn rc-preview" data-pdf="{{ href }}" data-title="{{ r.title }}">{{ icon('eye-outline') }} {{ t("Preview") }}</button>
+        <a class="btn btn-primary" href="{{ href }}" download>{{ icon('download') }} {{ t("Download") }}</a>
       </div>
     </div>
     {% endfor %}

@@ -1,0 +1,34 @@
+# Translation of data/greetings.yml (keep the structure; translate text values only)
+source_hash: 5d7bc9cc2e95
+greetings:
+  exam_today:
+    - "考试日到了，{name}。你一定行！"
+    - "今天就是{exam}，{name}——深呼吸。"
+  exam_soon:
+    - "距离{exam}还有 {days}，{name}。来复习吧。"
+    - "还剩 {days}就到{exam}了，{name}。该全力冲刺了。"
+    - "关键的一周，{name}——{exam}还有 {days}。"
+  late_night:
+    - "这么晚还在学习吗，{name}？"
+    - "又在挑灯夜战吗，{name}？"
+    - "还没睡吗，{name}？别忘了睡觉。"
+    - "夜猫子模式已开启，{name}。"
+  weekend:
+    - "周末也在用功吗，{name}？"
+    - "周末愉快，{name}！"
+    - "周六来点化学吗，{name}？"
+  morning:
+    - "早上好，{name}！"
+    - "起床啦，{name}，新的一天开始了。"
+    - "早，{name}——咖啡配化学？"
+    - "你好，{name}！"
+  afternoon:
+    - "下午好，{name}！"
+    - "你好，{name}！"
+    - "准备好学习了吗，{name}？"
+    - "欢迎回来，{name}。"
+  evening:
+    - "晚上好，{name}！"
+    - "晚间学习时间到了吗，{name}？"
+    - "你好，{name}！"
+    - "欢迎回来，{name}。"

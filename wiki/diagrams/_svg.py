@@ -129,7 +129,9 @@ def text_width(text, size: float = FONT, chem: bool = True) -> float:
     for s, mode in segments(text, chem):
         f = size * (0.72 if mode != "n" else 1.0)
         for c in s:
-            if c in "il.,:;'|!()[]1 ":
+            if "\u2e80" <= c <= "\u9fff" or "\uf900" <= c <= "\uffef":   # Chinese characters and full-width punctuation
+                w += f * 1.0
+            elif c in "il.,:;'|!()[]1 ":
                 w += f * 0.32
             elif c in "MWmw@%":
                 w += f * 0.82

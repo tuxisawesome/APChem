@@ -68,14 +68,14 @@ def _label(row: str, text: str) -> str:
     return f'<span class="rice-letter">{row}</span> {esc(text)}'
 
 
-def render(data: dict, **_) -> str:
+def render(data: dict, t=lambda s: s, **_) -> str:
     if not isinstance(data, dict):
         raise DiagramError("rice: expected keys R, I, C, E")
     if "R" not in data:
         raise DiagramError("rice: missing `R` (the reaction)")
     species = _parse_reaction(data["R"])
     n = len(species)
-    labels = {**DEFAULT_LABELS, **(data.get("labels") or {})}
+    labels = {**{k: t(v) for k, v in DEFAULT_LABELS.items()}, **(data.get("labels") or {})}
     style = data.get("style", "grid")
     if style not in ("grid", "compact"):
         raise DiagramError("rice: style must be `grid` or `compact`")

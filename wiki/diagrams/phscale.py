@@ -19,7 +19,7 @@ STOPS = [(0, "#dc2626"), (3, "#f97316"), (5, "#facc15"), (7, "#22c55e"),
          (9, "#14b8a6"), (11, "#3b82f6"), (14, "#7c3aed")]
 
 
-def render(data: dict, **_) -> str:
+def render(data: dict, t=lambda s: s, **_) -> str:
     data = data or {}
     if not isinstance(data, dict):
         raise DiagramError("phscale: expected a mapping (markers, strength, caption)")
@@ -43,22 +43,22 @@ def render(data: dict, **_) -> str:
     # neutral line
     x7 = sx(7)
     out.append(line(x7, -16, x7, H + 2, "dg-ink", 1.6))
-    out.append(rich("7 · neutral", x7, -22, FONT * 0.85, "middle", "dg-text", chem=False, weight="600"))
-    bb.add_text("7 · neutral", x7, -22, FONT * 0.85, "middle")
+    out.append(rich(t("7 · neutral"), x7, -22, FONT * 0.85, "middle", "dg-text", chem=False, weight="600"))
+    bb.add_text(t("7 · neutral"), x7, -22, FONT * 0.85, "middle")
     # zones
     zy = H + 44
-    out.append(rich("Acidic", sx(3.5), zy, FONT, "middle", "dg-text", chem=False, weight="700"))
-    out.append(rich("Basic", sx(10.5), zy, FONT, "middle", "dg-text", chem=False, weight="700"))
-    bb.add_text("Acidic", sx(3.5), zy, FONT, "middle")
+    out.append(rich(t("Acidic"), sx(3.5), zy, FONT, "middle", "dg-text", chem=False, weight="700"))
+    out.append(rich(t("Basic"), sx(10.5), zy, FONT, "middle", "dg-text", chem=False, weight="700"))
+    bb.add_text(t("Acidic"), sx(3.5), zy, FONT, "middle")
     if data.get("strength", True):
         ay = zy + 18
         out.append(arrow(sx(6.6), ay, sx(0.3), ay, "dg-c2", "dg-c2-fill", 1.6, size=7))
         out.append(arrow(sx(7.4), ay, sx(13.7), ay, "dg-c1", "dg-c1-fill", 1.6, size=7))
         ty = ay + 16
-        out.append(rich("weak", sx(6.6), ty, FONT * 0.78, "end", "dg-text dg-muted-text", chem=False))
-        out.append(rich("strong", sx(0.3), ty, FONT * 0.78, "start", "dg-text dg-c2-text", chem=False))
-        out.append(rich("weak", sx(7.4), ty, FONT * 0.78, "start", "dg-text dg-muted-text", chem=False))
-        out.append(rich("strong", sx(13.7), ty, FONT * 0.78, "end", "dg-text dg-c1-text", chem=False))
+        out.append(rich(t("weak"), sx(6.6), ty, FONT * 0.78, "end", "dg-text dg-muted-text", chem=False))
+        out.append(rich(t("strong"), sx(0.3), ty, FONT * 0.78, "start", "dg-text dg-c2-text", chem=False))
+        out.append(rich(t("weak"), sx(7.4), ty, FONT * 0.78, "start", "dg-text dg-muted-text", chem=False))
+        out.append(rich(t("strong"), sx(13.7), ty, FONT * 0.78, "end", "dg-text dg-c1-text", chem=False))
         bb.add(0, ty + 4)
     # markers
     for m in as_list(data.get("markers")):

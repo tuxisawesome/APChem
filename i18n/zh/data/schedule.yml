@@ -1,0 +1,295 @@
+# Translation of data/schedule.yml (keep the structure; translate text values only)
+source_hash: 6c9d17c363c1
+course:
+  name: AP 化学
+  teacher: Ms. Boppana
+  room: "247"
+  year: 2026–2027
+  ap_exam: {title: AP 化学考试, date: 2027-05-06, time: "12:00"}
+
+units:
+  - number: 1
+    title: 化学基础（第一部分）
+    short: 基础 I
+    slug: 01-foundations-1
+    start: 2026-08-25
+    end: 2026-09-14
+    reading: ["阅读第 1 章（含第 4 章 §4.3）、第 2 章和第 7 章", "阅读 §9.6 和 §9.7 关于理想气体定律与气体密度的内容"]
+    chapters:
+      - title: "第 1 章 – 物质与测量：原子视角"
+        sections:
+          - {n: "1.1", title: 探究物质的微粒本质}
+          - {n: "1.3", title: 物质的分类与性质, note: "物质的分类与性质，混合物的分离"}
+          - {n: "1.4", title: 物质的状态}
+          - {n: "1.5", title: 化学式与模型, note: "阅读 §4.3 化合物命名；记住 7 种强酸和 8 种强碱"}
+          - {n: "1.6", title: 能量的形式, note: "复习库仑定律 (Coulomb's Law)；用它解释酸的强度"}
+          - {n: "1.7", title: 实验结果的表示, note: "只考有效数字及有效数字运算；要会千 (kilo)、十 (deka)、分 (deci)、厘 (centi)、毫 (milli)、微 (micro)"}
+          - {n: "1.8", title: 单位换算与量纲分析, note: "AP 化学要求用量纲分析 (dimensional analysis) 来解题"}
+      - title: "第 2 章 – 原子、离子与分子"
+        sections:
+          - {n: "2.1", title: 卢瑟福原子结构模型, note: "汤姆孙的阴极射线 / 葡萄干布丁模型，密立根油滴实验，金箔实验；α 粒子与 β 粒子"}
+          - {n: "2.2", title: 核素及其符号}
+          - {n: "2.3", title: 认识元素周期表, note: "金属 / 非金属 / 半金属；第 1、2、13–17 族的电荷；过渡金属有多种氧化态"}
+          - {n: "2.4", title: "原子、离子与分子的质量", note: "平均原子质量"}
+          - {n: "2.5", title: 摩尔与摩尔质量, note: "使用 6.02 × 10²³"}
+          - {n: "2.6", title: 质谱法, note: "理解质谱仪的工作原理"}
+      - title: "第 7 章 – 化学计量：质量关系与化学反应"
+        sections:
+          - {n: "7.1", title: 化学反应与碳循环, note: "仅供了解，不考"}
+          - {n: "7.2", title: 书写配平的化学方程式, note: "配平方程式；能快速配平燃烧反应"}
+          - {n: "7.3", title: 化学计量计算, note: "重要——使用量纲分析"}
+          - {n: "7.4", title: 限量反应物与产率, note: "FRQ 和 MCQ 中反复出现的考点"}
+          - {n: "7.5", title: 质量分数与实验式}
+          - {n: "7.6", title: 实验式与分子式的比较, note: "离子化合物没有分子式"}
+          - {n: "7.7", title: 燃烧分析, note: "AP FRQ 中的重点"}
+    exam: {title: "考试 #1 – 化学计量", date: 2026-09-15, covers: "第 1、2、7 章"}
+
+  - number: 2
+    title: 化学基础（第二部分）
+    short: 基础 II
+    slug: 02-foundations-2
+    start: 2026-09-16
+    end: 2026-09-27
+    reading: ["阅读第 8 章"]
+    chapters:
+      - title: "第 8 章 – 水溶液中的反应"
+        sections:
+          - {n: "8.1", title: 溶液及其浓度, note: "物质的量浓度 (molarity) 是 AP 化学使用的浓度单位"}
+          - {n: "8.2", title: 稀释, note: "知道如何配制溶液以及使用容量瓶"}
+          - {n: "8.3", title: 电解质与非电解质, note: "术语——对弱酸/弱碱很重要"}
+          - {n: "8.4", title: "酸碱反应：质子转移", note: "净离子方程式（第 352 页起）"}
+          - {n: "8.5", title: 滴定, note: "在酸碱单元考查"}
+          - {n: "8.6", title: 沉淀反应, note: "知道哪些离子不形成沉淀"}
+          - {n: "8.7", title: "氧化还原反应：电子转移", note: "用半反应法配平氧化还原方程式——考试的重要部分"}
+    exam: {title: "考试 #2 – 化学反应", date: 2026-09-28, covers: "第 8 章"}
+
+  - number: 3
+    title: 化学平衡
+    short: 平衡
+    slug: 03-equilibrium
+    start: 2026-09-29
+    end: 2026-10-08
+    reading: ["阅读第 14 章"]
+    chapters:
+      - title: "第 14 章 – 化学平衡：速率相等、方向相反"
+        sections:
+          - {n: "14.1", title: 化学平衡的动态特征}
+          - {n: "14.2", title: 书写平衡常数表达式}
+          - {n: "14.3", title: 多相平衡}
+          - {n: "14.4", title: 平衡常数表达式的变换}
+          - {n: "14.5", title: 平衡常数与反应商, note: "Q 告诉你反应处于什么状态、将向哪个方向进行"}
+          - {n: "14.6", title: 勒夏特列原理}
+          - {n: "14.7", title: 基于 K 的计算}
+          - {n: "14.8", title: 平衡与热力学, note: "只需阅读——热力学部分在此不考"}
+          - {n: "14.9", title: 温度变化对 K 的影响, note: "放热还是吸热决定平衡移动方向"}
+    exam: {title: "考试 #3 – 化学平衡", date: 2026-10-09, covers: "第 14 章"}
+
+  - number: 4
+    title: 酸碱平衡
+    short: 酸碱
+    slug: 04-acid-base
+    start: 2026-10-10
+    end: 2026-11-06
+    reading: ["阅读第 15 章和第 16 章", "记住强酸和强碱"]
+    chapters:
+      - title: "第 15 章 – 酸碱平衡"
+        sections:
+          - {n: "15.1", title: "酸与碱：一场平衡游戏"}
+          - {n: "15.2", title: "Ka、Kb 与酸碱的强度"}
+          - {n: "15.3", title: 共轭酸碱对}
+          - {n: "15.4", title: pH 与水的自耦电离}
+          - {n: "15.5", title: "Ka、Kb 与电离度"}
+          - {n: "15.6", title: 计算酸性和碱性溶液的 pH}
+          - {n: "15.7", title: 多元酸}
+          - {n: "15.8", title: 酸性盐与碱性盐}
+      - title: "第 16 章 – 其他水溶液平衡"
+        sections:
+          - {n: "16.1", title: "海洋酸化：受到干扰的平衡"}
+          - {n: "16.2", title: 同离子效应}
+          - {n: "16.3", title: pH 缓冲溶液}
+          - {n: "16.4", title: pH 指示剂与酸碱滴定}
+          - {n: "16.5", title: 路易斯酸碱, note: "仅供了解，不考"}
+          - {n: "16.6", title: 配离子的形成, note: "知道它们会形成即可；不需要命名"}
+          - {n: "16.7", title: 水合金属离子作为酸, note: "电荷为 +2 或更高的金属离子一定会影响 pH"}
+    exam: {title: "考试 #4 – 酸与碱", date: 2026-11-09, covers: "第 15 章和第 16 章"}
+
+  - number: 5
+    title: 热力学
+    short: 热力学
+    slug: 05-thermodynamics
+    start: 2026-11-10
+    end: 2026-12-02
+    reading: ["阅读第 10 章和第 11 章"]
+    chapters:
+      - title: "第 10 章 – 热力学（第一部分）：焓与能量的传递"
+        sections:
+          - {n: "10.1", title: 作为反应物或产物的能量}
+          - {n: "10.2", title: 能量的传递与做功}
+          - {n: "10.3", title: 焓与焓变}
+          - {n: "10.4", title: 加热曲线与热容}
+          - {n: "10.5", title: 反应焓与量热法}
+          - {n: "10.6", title: 盖斯定律与标准反应焓}
+          - {n: "10.7", title: 由生成焓和键能计算反应焓}
+          - {n: "10.8", title: 物质溶解时的焓变}
+          - {n: "10.9", title: 热化学的更多应用}
+      - title: "第 11 章 – 热力学（第二部分）：熵与吉布斯自由能"
+        sections:
+          - {n: "11.1", title: 化学反应为什么会发生}
+          - {n: "11.2", title: 熵与热力学第二定律}
+          - {n: "11.3", title: 绝对熵与分子结构}
+          - {n: "11.4", title: 第二定律的应用}
+          - {n: "11.5", title: 计算熵变}
+          - {n: "11.6", title: 吉布斯自由能}
+          - {n: "11.7", title: 热力学有利性与温度的关系}
+          - {n: "11.8", title: "驱动人体引擎：偶联反应"}
+    exam: {title: "考试 #5 – 热力学", date: 2026-12-03, covers: "第 10 章和第 11 章"}
+
+  - number: 6
+    title: 电化学
+    short: 电化学
+    slug: 06-electrochemistry
+    start: 2026-12-04
+    end: 2026-12-18
+    reading: ["阅读第 17 章"]
+    chapters:
+      - title: "第 17 章 – 电化学"
+        sections:
+          - {n: "17.1", title: "靠电子运转：再谈氧化还原化学"}
+          - {n: "17.2", title: 电化学电池}
+          - {n: "17.3", title: 电极电势}
+          - {n: "17.4", title: 电池电势 (E_cell)}
+          - {n: "17.5", title: 工作中的伏打电池}
+          - {n: "17.6", title: 浓度对 E_cell 的影响}
+          - {n: "17.7", title: 电池容量与反应物用量的关系}
+          - {n: "17.8", title: "腐蚀：不需要的电化学反应"}
+          - {n: "17.9", title: 电解池与可充电电池}
+          - {n: "17.10", title: 燃料电池}
+    exam: {title: "考试 #6 – 电化学", date: 2026-12-21, covers: "第 17 章"}
+
+  - number: 7
+    title: 化学动力学与溶解平衡
+    short: 动力学
+    slug: 07-kinetics
+    start: 2027-01-04
+    end: 2027-01-15
+    reading: ["阅读第 13 章和 §16.8"]
+    chapters:
+      - title: "第 13 章 – 化学动力学"
+        sections:
+          - {n: "13.1", title: 空气质量}
+          - {n: "13.2", title: 反应速率}
+          - {n: "13.3", title: 浓度对反应速率的影响}
+          - {n: "13.4", title: "反应速率、温度与阿伦尼乌斯方程"}
+          - {n: "13.5", title: 反应机理}
+          - {n: "13.6", title: 催化剂}
+      - title: "第 16 章 – 溶解平衡"
+        sections:
+          - {n: "16.8", title: 溶解平衡}
+    exam: {title: "考试 #7 – 动力学与溶解度", date: 2027-01-19, covers: "第 13 章和 §16.8"}
+
+  - number: 8
+    title: "原子结构：周期性质"
+    short: 原子结构
+    slug: 08-atomic-structure
+    start: 2027-01-26
+    end: 2027-02-15
+    reading: ["阅读第 3 章和 §8.2（测定浓度——比尔–朗伯定律）"]
+    chapters:
+      - title: "第 3 章 – 原子结构：解释元素的性质"
+        sections:
+          - {n: "3.1", title: 电磁波谱}
+          - {n: "3.2", title: 原子光谱}
+          - {n: "3.3", title: "光的粒子：量子理论"}
+          - {n: "3.4", title: 氢光谱与玻尔模型}
+          - {n: "3.5", title: 作为波的电子}
+          - {n: "3.6", title: 量子数}
+          - {n: "3.7", title: 原子轨道的大小与形状}
+          - {n: "3.8", title: 元素周期表与轨道填充}
+          - {n: "3.9", title: 离子的电子排布}
+          - {n: "3.10", title: 原子与离子的大小}
+          - {n: "3.11", title: 电离能与光电子能谱 (PES)}
+          - {n: "3.12", title: 电子亲和能, note: "不考——仅供了解"}
+    exam: {title: "考试 #8 – 原子结构", date: 2027-02-16, covers: "第 3 章、§8.2，以及第 1、2、7、8 章"}
+
+  - number: 9
+    title: 化学键与分子几何构型
+    short: 化学键
+    slug: 09-bonding
+    start: 2027-02-17
+    end: 2027-02-26
+    reading: ["阅读第 4 章和第 5 章"]
+    chapters:
+      - title: "第 4 章 – 化学键"
+        sections:
+          - {n: "4.1", title: 化学键与温室气体}
+          - {n: "4.2", title: 电负性与成键}
+          - {n: "4.3", title: 化合物命名与化学式书写}
+          - {n: "4.4", title: 路易斯符号与路易斯结构}
+          - {n: "4.5", title: 共价键的键长与键强}
+          - {n: "4.6", title: 共振}
+          - {n: "4.7", title: "形式电荷：在多个路易斯结构中做选择", note: "计算形式电荷，并用它选出最佳结构"}
+          - {n: "4.8", title: 八隅体规则的例外}
+          - {n: "4.9", title: 键的振动与温室效应, note: "不考——仅供了解"}
+      - title: "第 5 章 – 成键理论：分子几何构型"
+        sections:
+          - {n: "5.1", title: 生物活性与分子形状}
+          - {n: "5.2", title: VSEPR 与分子形状}
+          - {n: "5.3", title: 极性键与极性分子}
+          - {n: "5.4", title: 价键理论与杂化轨道, note: "掌握 sp、sp²、sp³"}
+          - {n: "5.5", title: 含多个“中心”原子的分子}
+          - {n: "5.6", title: 手性与分子识别, note: "不考——仅供了解"}
+          - {n: "5.7", title: 分子轨道理论, note: "不考——仅供了解"}
+    exam: {title: "考试 #9 – 化学键", date: 2027-03-01, covers: "第 4、5 章以及第 10、11 章"}
+
+  - number: 10
+    title: "分子间作用力、气体与溶液"
+    short: 分子间作用力与气体
+    slug: 10-imf-gases-solutions
+    start: 2027-03-02
+    end: 2027-03-14
+    reading: ["阅读第 6、9、12 章"]
+    chapters:
+      - title: "第 6 章 – 分子间作用力"
+        sections:
+          - {n: "6.1", title: 分子内作用力与分子间作用力}
+          - {n: "6.2", title: 伦敦色散力}
+          - {n: "6.3", title: 涉及极性分子的相互作用}
+          - {n: "6.4", title: 溶解度的变化趋势}
+          - {n: "6.5", title: 相图, note: "只需了解"}
+          - {n: "6.6", title: 水的一些非凡性质}
+      - title: "第 9 章 – 气体的性质"
+        sections:
+          - {n: "9.1", title: 气体的性质}
+          - {n: "9.2", title: 气体扩散与分子动理论, note: "知道 T、摩尔质量和速率之间的关系——不需要计算"}
+          - {n: "9.3", title: 我们呼吸的空气, note: "理解压力计 (manometer)"}
+          - {n: "9.4", title: "P、T 与 V 的关系：气体定律"}
+          - {n: "9.5", title: 联合气体定律}
+          - {n: "9.6", title: 理想气体与理想气体定律}
+          - {n: "9.7", title: 气体的密度}
+          - {n: "9.8", title: 化学反应中的气体}
+          - {n: "9.9", title: 气体混合物, note: "道尔顿分压定律"}
+          - {n: "9.10", title: 真实气体, note: "基本不考"}
+      - title: "第 12 章 – 溶液的性质"
+        sections:
+          - {n: "12.1", title: 渗透, note: "复习，不考"}
+          - {n: "12.2", title: 渗透压与范特霍夫因子, note: "复习，不考"}
+          - {n: "12.3", title: 蒸气压}
+          - {n: "12.4", title: 挥发性物质的溶液}
+          - {n: "12.5", title: 更多依数性, note: "复习，不考"}
+          - {n: "12.6", title: 亨利定律与气体的溶解度}
+    exam: {title: "考试 #10 – 分子间作用力、气体与溶液", date: 2027-03-15, covers: "第 6、9、12 章以及第 13、17 章"}
+
+  - number: 11
+    title: "质谱、PES、色谱与红外光谱"
+    short: 分析方法
+    slug: 11-analysis
+    start: 2027-03-16
+    end: 2027-03-17
+    reading: ["阅读 §2.6（质谱）、§3.11（PES）、课堂笔记（色谱法）以及 §8.2（红外分析、比尔定律）"]
+    chapters: []
+    exam: {title: "考试 #11 – 分析方法", date: 2027-03-18, covers: "§2.6、§3.11、色谱法、§8.2，以及第 14、15、16 章"}
+
+events:
+  - {title: "AP 模拟考试 #1", date: 2027-04-19}
+  - {title: "AP 模拟考试 #2", date: 2027-04-23}
+  - {title: "AP 模拟考试 #3", date: 2027-04-28}

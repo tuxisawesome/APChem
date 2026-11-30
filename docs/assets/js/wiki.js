@@ -31,7 +31,15 @@
   };
   let DATA = {};
   try { DATA = JSON.parse($("#wiki-data").textContent); } catch (e) { DATA = {}; }
-  const ROOT = new URL(($('meta[name="wiki-root"]') || {}).content || "./", location.href).href;
+  const ROOT = new URL(($('meta[name="wiki-root"]') || {}).content || "./", location.href).href;   // the site root (assets)
+  // language: English at the site root, translations under a prefix ("zh/"); DATA.i18n = English → this language
+  const LANG = DATA.lang || "en", PREFIX = DATA.prefix || "", I18N = DATA.i18n || {};
+  const LOCALE = LANG === "zh" ? "zh-CN" : undefined;   // dates and times
+  // t(english, { n: 3 }): the interface string in this language (i18n/<lang>/ui.yml), {placeholders} filled in.
+  // Always pass a plain quoted string literal (no ${}): the build collects them to check ui.yml has each one.
+  const t = (s, vars) => { let out = I18N[s] ?? s; if (vars) for (const k in vars) out = out.split("{" + k + "}").join(vars[k]); return out; };
+  const HOME = ROOT + PREFIX;   // this language's home page; page links start here
+  const unprefixed = (u) => (PREFIX && String(u).startsWith(PREFIX) ? String(u).slice(PREFIX.length) : String(u));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DAY = 86400000;
   const pad = (n) => String(n).padStart(2, "0");
@@ -39,9 +47,11 @@
   const parseISO = (s, time) => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); const t = (time || "00:00").split(":").map(Number); return new Date(y, m - 1, d, t[0] || 0, t[1] || 0); };
   const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const daysBetween = (a, b) => Math.round((startOfDay(b) - startOfDay(a)) / DAY);
-  const fmtDur = (sec) => { const m = Math.floor(sec / 60); if (m < 60) return `${m}m`; const h = Math.floor(m / 60); return `${h}h ${pad(m % 60)}m`; };
-  const fmtDate = (d) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const fmtDur = (sec) => { const m = Math.floor(sec / 60); if (m < 60) return t("{m}m", { m }); const h = Math.floor(m / 60); return t("{h}h {m}m", { h, m: pad(m % 60) }); };
+  const fmtDate = (d) => d.toLocaleDateString(LOCALE, { weekday: "short", month: "short", day: "numeric" });
+  const fmtTime = (d) => d.toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
+  const nDays = (n) => (n === 1 ? t("{n} day", { n }) : t("{n} days", { n }));
+  const nForms = (n) => (n === 1 ? t("{n} formula", { n }) : t("{n} formulas", { n }));
   const prefs = () => Object.assign({ tracker: true, quoteCats: ["quote", "saying"] }, store.get("prefs", {}));
   const getName = () => (store.get("name", null) ?? DATA.default_name ?? "").trim();
   const now = () => (window.__apchemNow ? new Date(window.__apchemNow) : new Date()); // __apchemNow: testing hook
@@ -72,8 +82,8 @@
     const dark = pref === "dark" || (pref === "auto" && darkMQ.matches);
     html.setAttribute("data-theme", dark ? "dark" : "light");
     html.setAttribute("data-theme-pref", pref);
-    const label = { auto: "Theme: automatic (matches your device)", light: "Theme: light", dark: "Theme: dark" }[pref];
-    $$(".theme-toggle").forEach((b) => { b.title = label + " — click to change"; b.setAttribute("aria-label", label + ". Click to change."); });
+    const label = { auto: t("Theme: automatic (matches your device)"), light: t("Theme: light"), dark: t("Theme: dark") }[pref];
+    $$(".theme-toggle").forEach((b) => { b.title = t("{label} — click to change", { label }); b.setAttribute("aria-label", t("{label}. Click to change.", { label })); });
     $$("[data-set-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === pref)));
     // phone status bar / app title bar color follows the theme
     $$('meta[name="theme-color"]').forEach((m) => {
@@ -113,7 +123,7 @@
     if (!root || !window.renderMathInElement) return;
     window.renderMathInElement(root, {
       delimiters: [{ left: "\\(", right: "\\)", display: false }, { left: "\\[", right: "\\]", display: true }],
-      throwOnError: false, strict: false, ignoredClasses: ["sm-results", "link-preview"],
+      throwOnError: false, strict: "ignore", ignoredClasses: ["sm-results", "link-preview"],
     });
   }
 
@@ -164,7 +174,7 @@
   let indexPromise = null;
   function loadIndex() {
     if (!indexPromise) {
-      indexPromise = fetch(ROOT + "search-index.json").then((r) => r.json()).then((j) => j.pages.map((p) => ({
+      indexPromise = fetch(HOME + "search-index.json").then((r) => r.json()).then((j) => j.pages.map((p) => ({
         ...p, _t: norm(p.t), _d: norm(p.d), _k: norm((p.k || []).join(" ")), _s: norm(p.s),
         h: p.h.map(([id, head, text]) => ({ id, head, text, _h: norm(head), _x: norm(text) })),
       }))).catch(() => { indexPromise = null; return []; });
@@ -193,7 +203,7 @@
       }
       if (!ok) continue;
       if (p._t.includes(phrase)) score += 20;
-      if (p.u.startsWith("units/")) score += 2; // notes pages first
+      if (unprefixed(p.u).startsWith("units/")) score += 2; // notes pages first
       const hits = p.h.filter((h) => h.id).map((h) => {
         let s = 0, all = true;
         for (const t of terms) { const a = h._h.includes(t) ? 6 : 0, b = countIn(h._x, t, 5); if (!a && !b) all = false; s += a + Math.min(5, b); }
@@ -209,9 +219,11 @@
     const n = norm(text);
     let at = -1;
     for (const t of terms) { const i = n.indexOf(t); if (i !== -1 && (at === -1 || i < at)) at = i; }
-    const start = at > 60 ? text.lastIndexOf(" ", at - 50) + 1 : 0;
+    // start at a space before the match (Chinese has few spaces: then just before the match)
+    let start = 0;
+    if (at > 60) { const sp = text.lastIndexOf(" ", at - 50); start = sp >= 0 && at - sp < 90 ? sp + 1 : at - 50; }
     let s = text.slice(start, start + len);
-    if (start + len < text.length) s = s.replace(/\s+\S*$/, "") + "…";
+    if (start + len < text.length) s = s.replace(/\s+\S{0,24}$/, "") + "…";
     return (start > 0 ? "…" : "") + s;
   }
   function highlight(text, terms) {
@@ -229,11 +241,11 @@
     searchEl = document.createElement("div");
     searchEl.className = "search-modal";
     searchEl.innerHTML = `<div class="sm-backdrop" data-close-search></div>
-      <div class="sm-box" role="dialog" aria-modal="true" aria-label="Search the wiki">
-        <div class="sm-head">${ICON.search}<input class="sm-input" type="search" placeholder="Search all notes…" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="sm-results">
+      <div class="sm-box" role="dialog" aria-modal="true" aria-label="${esc(t("Search the wiki"))}">
+        <div class="sm-head">${ICON.search}<input class="sm-input" type="search" placeholder="${esc(t("Search all notes…"))}" autocomplete="off" spellcheck="false" aria-label="${esc(t("Search"))}" aria-controls="sm-results">
           <button type="button" class="sm-close" data-close-search>Esc</button></div>
         <div class="sm-results" id="sm-results" role="listbox"></div>
-        <div class="sm-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>
+        <div class="sm-foot"><span><kbd>↑</kbd><kbd>↓</kbd> ${t("choose")}</span><span><kbd>Enter</kbd> ${t("open")}</span><span><kbd>Esc</kbd> ${t("close")}</span></div>
       </div>`;
     document.body.appendChild(searchEl);
     html.classList.add("wm-open");
@@ -247,8 +259,9 @@
       list[sel].scrollIntoView({ block: "nearest" });
     }
     function empty() {
-      const tries = ["RICE", "H2SO4", "buffer", "Kp", "calorimetry", "oxidation number"];
-      results.innerHTML = `<div class="sm-empty">Search every page, heading and formula.<br>Try ${tries.map((t) => `<a href="#" data-try="${esc(t)}">${esc(t)}</a>`).join(", ")}.</div>`;
+      const tries = ["RICE", "H2SO4", t("buffer"), "Kp", t("calorimetry"), t("oxidation number")];
+      const links = tries.map((x) => `<a href="#" data-try="${esc(x)}">${esc(x)}</a>`).join(t(", "));
+      results.innerHTML = `<div class="sm-empty">${t("Search every page, heading and formula.")}<br>${t("Try {examples}.", { examples: links })}</div>`;
     }
     async function run() {
       const q = input.value.trim();
@@ -257,7 +270,7 @@
       if (q !== input.value.trim()) return; // typed more meanwhile
       const terms = norm(q).split(/[\s,]+/).filter(Boolean);
       const found = searchPages(pages, q);
-      if (!found.length) { results.innerHTML = `<div class="sm-empty">No results for <b>${esc(q)}</b>.</div>`; return; }
+      if (!found.length) { results.innerHTML = `<div class="sm-empty">${t("No results for {q}.", { q: `<b>${esc(q)}</b>` })}</div>`; return; }
       results.innerHTML = found.map(({ p, hits }) => {
         const url = ROOT + p.u;
         const intro = p.h.find((h) => !h.id);
@@ -277,8 +290,8 @@
       else if (e.key === "Enter") { const it = items()[sel]; if (it) { e.preventDefault(); it.click(); } }
     });
     results.addEventListener("click", (e) => {
-      const t = e.target.closest("[data-try]");
-      if (t) { e.preventDefault(); input.value = t.dataset.try; run(); input.focus(); return; }
+      const tr = e.target.closest("[data-try]");
+      if (tr) { e.preventDefault(); input.value = tr.dataset.try; run(); input.focus(); return; }
       if (e.target.closest(".sm-item")) closeSearch(false);
     });
     results.addEventListener("mousemove", (e) => { const it = e.target.closest(".sm-item"); if (it) { const k = items().indexOf(it); if (k !== sel) select(k); } });
@@ -329,7 +342,7 @@
       const text = sec ? sec.text : (p.d || firstText);
       if (!card) { card = document.createElement("div"); card.className = "link-preview"; card.setAttribute("role", "tooltip"); document.body.appendChild(card); }
       card.innerHTML = (crumb ? `<div class="lp-crumb">${esc(crumb)}</div>` : "") + `<div class="lp-title">${esc(title)}</div>` +
-        (text ? `<p class="lp-text">${esc(text.length > 420 ? text.slice(0, 420).replace(/\s+\S*$/, "") + "…" : text)}</p>` : "");
+        (text ? `<p class="lp-text">${esc(text.length > 420 ? text.slice(0, 420).replace(/\s+\S{0,24}$/, "") + "…" : text)}</p>` : "");
       const r = a.getBoundingClientRect();
       const w = card.offsetWidth, h = card.offsetHeight;
       const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
@@ -398,7 +411,7 @@
       const bh = Math.max(2, (x.s / max) * h);
       return `<rect x="${i * (bw + gap)}" y="${h - bh}" width="${bw}" height="${bh}" rx="3" class="${i === 13 ? "spark-today" : "spark-bar"}"><title>${fmtDate(x.d)}: ${fmtDur(x.s)}</title></rect>`;
     }).join("");
-    $("#st-spark").innerHTML = `<svg viewBox="0 0 ${14 * (bw + gap) - gap} ${h}" preserveAspectRatio="none">${bars}</svg><div class="spark-axis"><span>2 wks ago</span><span>today</span></div>`;
+    $("#st-spark").innerHTML = `<svg viewBox="0 0 ${14 * (bw + gap) - gap} ${h}" preserveAspectRatio="none">${bars}</svg><div class="spark-axis"><span>${t("2 wks ago")}</span><span>${t("today")}</span></div>`;
   }
 
   // ── schedule helpers ─────────────────────────────────────────────────────
@@ -419,17 +432,17 @@
     const next = units.map((u) => ({ u, s: parseISO(u.start) })).filter((x) => x.s > t).sort((a, b) => a.s - b.s)[0];
     return next ? { unit: next.u, start: next.s, state: "next" } : null;
   }
-  const inDays = (date, t) => { const n = daysBetween(t, date); return n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`; };
+  const inDays = (date, from) => { const n = daysBetween(from, date); return n === 0 ? t("today") : n === 1 ? t("tomorrow") : t("in {n} days", { n }); };
 
   // ── home page ────────────────────────────────────────────────────────────
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const shortExam = (title) => String(title).replace(/\s+–.*$/, ""); // "Exam #5 – Thermodynamics" → "Exam #5"
   function greeting() {
     const G = DATA.greetings || {};
-    const t = now();
-    const h = t.getHours(), wd = t.getDay();
-    const next = exams().find((x) => daysBetween(t, x.date) >= 0);
-    const dleft = next ? daysBetween(t, next.date) : 99;
+    const tm = now();
+    const h = tm.getHours(), wd = tm.getDay();
+    const next = exams().find((x) => daysBetween(tm, x.date) >= 0);
+    const dleft = next ? daysBetween(tm, next.date) : 99;
     let bucket;
     if (next && dleft === 0 && G.exam_today) bucket = "exam_today";
     else if (next && dleft <= 3 && G.exam_soon) bucket = "exam_soon";
@@ -438,26 +451,27 @@
     else if (h < 12) bucket = "morning";
     else if (h < 17) bucket = "afternoon";
     else bucket = "evening";
-    let line = pick(G[bucket] || ["Hello, {name}!"]);
+    let line = pick(G[bucket] || [t("Hello, {name}!")]);
     const name = getName();
-    const examName = next ? (next.ap ? "The AP exam" : shortExam(next.title)) : "your exam";
-    line = line.replace(/\{exam\}/g, examName).replace(/\{days\}/g, plural(dleft, "day"));
+    const examName = next ? (next.ap ? t("The AP exam") : shortExam(next.title)) : t("your exam");
+    line = line.split("{exam}").join(examName).split("{days}").join(nDays(dleft));
     line = line.charAt(0).toUpperCase() + line.slice(1);
-    if (name) line = line.replace(/\{name\}/g, name);
-    else line = line.replace(/\s*,\s*\{name\}/g, "").replace(/\{name\}\s*[,—-]?\s*/g, "").replace(/\s{2,}/g, " ");
+    if (name) line = line.split("{name}").join(name);
+    // no name: drop it with its comma (", {name}" in English, "，{name}" / "{name}，" in Chinese)
+    else line = line.replace(/\s*[,，]\s*\{name\}/g, "").replace(/\{name\}\s*[,，—-]?\s*/g, "").replace(/\s{2,}/g, " ");
     return line.replace(/\s+([?.!])/g, "$1").trim();
   }
   function renderGreeting() {
     const el = $("#home-greeting");
     if (!el) return;
     el.textContent = greeting();
-    const t = now();
-    const cu = currentUnit(t);
-    const parts = [t.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })];
-    if (cu) parts.push(cu.state === "now" ? `Unit ${cu.unit.number}: ${cu.unit.title}` : `Next up: Unit ${cu.unit.number} (${cu.unit.title})`);
+    const tm = now();
+    const cu = currentUnit(tm);
+    const parts = [tm.toLocaleDateString(LOCALE, { weekday: "long", month: "long", day: "numeric" })];
+    if (cu) parts.push(cu.state === "now" ? t("Unit {n}: {title}", { n: cu.unit.number, title: cu.unit.title }) : t("Next up: Unit {n} ({title})", { n: cu.unit.number, title: cu.unit.title }));
     $("#home-sub").textContent = parts.join(" · ");
     const cur = $("#home-current-unit");
-    if (cur && cu) { cur.href = ROOT + "units/" + cu.unit.slug + "/"; $("span", cur).textContent = `Unit ${cu.unit.number}`; }
+    if (cur && cu) { cur.href = HOME + "units/" + cu.unit.slug + "/"; $("span", cur).textContent = t("Unit {n}", { n: cu.unit.number }); }
     const prompt = $("#name-prompt");
     if (prompt) {
       prompt.hidden = !!getName() || store.get("namePromptDismissed", false);
@@ -503,36 +517,37 @@
     $("#quote-who").textContent = "— " + (q.who || "Ms. Boppana") + (q.context ? ` · ${q.context}` : "");
     const isToday = q === quoteOfDay();
     const kicker = $("#quote-kicker");
-    if (kicker) kicker.textContent = isToday ? "Quote of the day" : "Random quote";
+    if (kicker) kicker.textContent = isToday ? t("Quote of the day") : t("Random quote");
     // "All quotes" opens the Quotes page showing this same quote at the top
     const all = $("#quote-all");
-    if (all) all.href = ROOT + "quotes/" + (isToday ? "" : "?q=" + encodeURIComponent(q.id));
+    if (all) all.href = HOME + "quotes/" + (isToday ? "" : "?q=" + encodeURIComponent(q.id));
   }
   function renderCountdowns() {
     const card = $("#countdown-card");
     if (!card) return;
-    const t = now();
-    const cu = currentUnit(t);
+    const tm = now();
+    const cu = currentUnit(tm);
     const unitEl = $("#cd-unit"), bar = $("#cd-bar");
     if (cu && cu.state === "now") {
-      const pct = Math.min(100, Math.max(0, ((t - cu.start) / (cu.end.getTime() + DAY - cu.start)) * 100));
-      unitEl.innerHTML = `<span class="cd-label">Current unit</span><a href="${ROOT}units/${cu.unit.slug}/"><b>Unit ${cu.unit.number}</b> · ${esc(cu.unit.title)}</a><span class="cd-pct">${Math.round(pct)}% through</span>`;
+      const pct = Math.min(100, Math.max(0, ((tm - cu.start) / (cu.end.getTime() + DAY - cu.start)) * 100));
+      unitEl.innerHTML = `<span class="cd-label">${t("Current unit")}</span><a href="${HOME}units/${cu.unit.slug}/"><b>${t("Unit {n}", { n: cu.unit.number })}</b> · ${esc(cu.unit.title)}</a><span class="cd-pct">${t("{n}% through", { n: Math.round(pct) })}</span>`;
       bar.style.width = pct.toFixed(1) + "%";
     } else if (cu) {
-      unitEl.innerHTML = `<span class="cd-label">Next unit</span><a href="${ROOT}units/${cu.unit.slug}/"><b>Unit ${cu.unit.number}</b> · ${esc(cu.unit.title)}</a><span class="cd-pct">starts ${inDays(cu.start, t)}</span>`;
+      unitEl.innerHTML = `<span class="cd-label">${t("Next unit")}</span><a href="${HOME}units/${cu.unit.slug}/"><b>${t("Unit {n}", { n: cu.unit.number })}</b> · ${esc(cu.unit.title)}</a><span class="cd-pct">${t("starts {when}", { when: inDays(cu.start, tm) })}</span>`;
       bar.style.width = "0%";
-    } else { unitEl.textContent = "All units done — good luck on the AP exam!"; }
-    const upcoming = exams().filter((x) => daysBetween(t, x.date) >= 0);
+    } else { unitEl.textContent = t("All units done — good luck on the AP exam!"); }
+    const upcoming = exams().filter((x) => daysBetween(tm, x.date) >= 0);
     const nextExam = upcoming.find((x) => !x.ap && x.unit);
     const ap = upcoming.find((x) => x.ap);
     const rows = [];
-    if (nextExam) rows.push(`<li><span class="cd-days">${daysBetween(t, nextExam.date)}<small>days</small></span><span class="cd-what"><b>${esc(nextExam.title)}</b><small>${fmtDate(nextExam.date)} · ${inDays(nextExam.date, t)}</small></span></li>`);
-    if (ap) rows.push(`<li class="cd-ap"><span class="cd-days">${daysBetween(t, ap.date)}<small>days</small></span><span class="cd-what"><b>${esc(ap.title)}</b><small>${fmtDate(ap.date)}, ${ap.date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</small></span></li>`);
-    $("#cd-list").innerHTML = rows.join("") || "<li>No upcoming exams.</li>";
+    const daysLabel = (n) => (n === 1 ? t("day") : t("days"));
+    if (nextExam) { const n = daysBetween(tm, nextExam.date); rows.push(`<li><span class="cd-days">${n}<small>${daysLabel(n)}</small></span><span class="cd-what"><b>${esc(nextExam.title)}</b><small>${fmtDate(nextExam.date)} · ${inDays(nextExam.date, tm)}</small></span></li>`); }
+    if (ap) { const n = daysBetween(tm, ap.date); rows.push(`<li class="cd-ap"><span class="cd-days">${n}<small>${daysLabel(n)}</small></span><span class="cd-what"><b>${esc(ap.title)}</b><small>${t("{date}, {time}", { date: fmtDate(ap.date), time: fmtTime(ap.date) })}</small></span></li>`); }
+    $("#cd-list").innerHTML = rows.join("") || `<li>${t("No upcoming exams.")}</li>`;
     $$(".unit-row").forEach((r) => {
       const s = parseISO(r.dataset.start), e = parseISO(r.dataset.end);
-      r.classList.toggle("is-now", !!(s && e && t >= s && t < new Date(e.getTime() + DAY)));
-      r.classList.toggle("is-done", !!(e && t >= new Date(e.getTime() + DAY)));
+      r.classList.toggle("is-now", !!(s && e && tm >= s && tm < new Date(e.getTime() + DAY)));
+      r.classList.toggle("is-done", !!(e && tm >= new Date(e.getTime() + DAY)));
     });
   }
   function initHome() {
@@ -577,32 +592,32 @@
     if (IS_IOS) { window.open(abs, "_blank", "noopener"); return; }
     openModal(
       `<header class="wm-head"><b>${esc(title)}</b><span class="wm-actions">
-         <a class="btn" href="${esc(abs)}" target="_blank" rel="noopener">Open in new tab</a>
-         <a class="btn btn-primary" href="${esc(abs)}" download>Download</a>
-         <button type="button" class="wm-close" data-close aria-label="Close">${ICON.close}</button></span></header>
+         <a class="btn" href="${esc(abs)}" target="_blank" rel="noopener">${t("Open in new tab")}</a>
+         <a class="btn btn-primary" href="${esc(abs)}" download>${t("Download")}</a>
+         <button type="button" class="wm-close" data-close aria-label="${esc(t("Close"))}">${ICON.close}</button></span></header>
        <iframe class="wm-pdf" src="${esc(abs)}#view=FitH" title="${esc(title)}"></iframe>`, "wm-pdfview");
   }
   function openLightbox(nb, pages, base, startIdx, title) {
-    const nbName = title || `Notebook ${nb}`;
+    const nbName = title || t("Notebook {nb}", { nb });
     let i = startIdx || 0;
     const m = openModal(`<header class="wm-head"><b class="lb-title"></b><span class="wm-actions">
-        <a class="btn lb-all" href="${ROOT}scans/${encodeURIComponent(nb)}/">All pages</a>
-        <a class="btn lb-full" target="_blank" rel="noopener">Full size</a>
-        <button type="button" class="wm-close" data-close aria-label="Close">${ICON.close}</button></span></header>
-      <div class="lb-stage"><button type="button" class="lb-nav lb-prev" aria-label="Previous page">‹</button>
-        <img class="lb-img" alt=""><button type="button" class="lb-nav lb-next" aria-label="Next page">›</button></div>
+        <a class="btn lb-all" href="${HOME}scans/${encodeURIComponent(nb)}/">${t("All pages")}</a>
+        <a class="btn lb-full" target="_blank" rel="noopener">${t("Full size")}</a>
+        <button type="button" class="wm-close" data-close aria-label="${esc(t("Close"))}">${ICON.close}</button></span></header>
+      <div class="lb-stage"><button type="button" class="lb-nav lb-prev" aria-label="${esc(t("Previous page"))}">‹</button>
+        <img class="lb-img" alt=""><button type="button" class="lb-nav lb-next" aria-label="${esc(t("Next page"))}">›</button></div>
       <div class="lb-strip"></div>`, "wm-lightbox");
     const baseURL = new URL(base, location.href).href;
     const src = (p) => `${baseURL}${nb}/p${pad(p)}.webp`;
     const strip = $(".lb-strip", m);
-    strip.innerHTML = pages.map((p, k) => `<button type="button" data-k="${k}"><img src="${baseURL}${nb}/thumb/p${pad(p)}.webp" alt="p. ${p}" loading="lazy"><span>${p}</span></button>`).join("");
+    strip.innerHTML = pages.map((p, k) => `<button type="button" data-k="${k}"><img src="${baseURL}${nb}/thumb/p${pad(p)}.webp" alt="${esc(t("p. {p}", { p }))}" loading="lazy"><span>${p}</span></button>`).join("");
     function show() {
       const p = pages[i];
       $(".lb-img", m).src = src(p);
-      $(".lb-img", m).alt = `${nbName}, page ${p}`;
-      $(".lb-title", m).textContent = `${nbName} · page ${p}` + (pages.length > 1 ? `  (${i + 1} of ${pages.length})` : "");
+      $(".lb-img", m).alt = t("{name}, page {p}", { name: nbName, p });
+      $(".lb-title", m).textContent = t("{name} · page {p}", { name: nbName, p }) + (pages.length > 1 ? "  " + t("({i} of {n})", { i: i + 1, n: pages.length }) : "");
       $(".lb-full", m).href = src(p);
-      $(".lb-all", m).href = `${ROOT}scans/${encodeURIComponent(nb)}/#p${pad(p)}`;
+      $(".lb-all", m).href = `${HOME}scans/${encodeURIComponent(nb)}/#p${pad(p)}`;
       $(".lb-prev", m).disabled = i === 0;
       $(".lb-next", m).disabled = i === pages.length - 1;
       $$("button", strip).forEach((b, k) => b.classList.toggle("on", k === i));
@@ -616,7 +631,7 @@
   }
   document.addEventListener("click", (e) => {
     const pdf = e.target.closest(".rc-preview");
-    if (pdf) { e.preventDefault(); openPdf(pdf.dataset.pdf, pdf.dataset.title || "Preview"); return; }
+    if (pdf) { e.preventDefault(); openPdf(pdf.dataset.pdf, pdf.dataset.title || t("Preview")); return; }
     const chip = e.target.closest(".source-chip, .scan-open");
     if (chip) {
       e.preventDefault();
@@ -646,7 +661,7 @@
 
     // ── my formula sheets: state ──
     const my = $(".fx-my"), sheetChip = $(".fx-unit-sheet");
-    const DEFAULT_NAME = "My formula sheet";
+    const DEFAULT_NAME = t("My formula sheet");
     const known = new Set(forms.map((f) => f.id));
     function loadSheets() {
       const d = store.get("sheets", null) || {};
@@ -699,12 +714,12 @@
       if (empty) {
         empty.hidden = shown > 0;
         empty.textContent = unit === "sheet" && !mine.size
-          ? `“${cur().name}” is empty. Pick a unit and tap + Sheet on the formulas you want.`
-          : "No formulas match. Clear the filter or pick another unit.";
+          ? t("“{name}” is empty. Pick a unit and tap + Sheet on the formulas you want.", { name: cur().name })
+          : t("No formulas match. Clear the filter or pick another unit.");
       }
-      const label = unit === "sheet" ? `Print “${cur().name}” (${shown})`
-        : q ? `Print these ${shown} formula${shown === 1 ? "" : "s"}`
-        : unit === "all" ? `Print all ${shown} formulas` : `Print Unit ${unit} formulas (${shown})`;
+      const label = unit === "sheet" ? t("Print “{name}” ({n})", { name: cur().name, n: shown })
+        : q ? (shown === 1 ? t("Print this formula") : t("Print these {n} formulas", { n: shown }))
+        : unit === "all" ? t("Print all {n} formulas", { n: shown }) : t("Print Unit {unit} formulas ({n})", { unit, n: shown });
       if (printBtn) { $(".fx-print-label", printBtn).textContent = label; printBtn.disabled = !shown; }
       const url = new URL(location.href);
       if (unit === "all") url.searchParams.delete("unit"); else url.searchParams.set("unit", unit);
@@ -756,8 +771,8 @@
       title.className = "fx-sh-title";
       title.textContent = titleText;
       sub.className = "fx-sh-sub";
-      sub.textContent = [kind, site, `${count} formula${count === 1 ? "" : "s"}` + (raw ? ` matching “${raw}”` : ""),
-        new Date().toLocaleDateString()].filter(Boolean).join(" · ");
+      sub.textContent = [kind, site, raw ? t("{count} matching “{q}”", { count: nForms(count), q: raw }) : nForms(count),
+        new Date().toLocaleDateString(LOCALE)].filter(Boolean).join(" · ");
       head.append(title, sub);
       return head;
     }
@@ -872,8 +887,8 @@
     function buildSheets() {
       sheets.textContent = "";
       const fitted = measuring(() => unit === "sheet"
-        ? [fitForms(cur().name || DEFAULT_NAME, "My formula sheet", visibleIn(units[0].parentElement))]
-        : units.filter((u) => !u.hidden).map((u) => fitForms(u.dataset.title, "Formula sheet", visibleIn(u))));
+        ? [fitForms(cur().name || DEFAULT_NAME, t("My formula sheet"), visibleIn(units[0].parentElement))]
+        : units.filter((u) => !u.hidden).map((u) => fitForms(u.dataset.title, t("Formula sheet"), visibleIn(u))));
       fitted.forEach(({ s, pages }, i) => {
         pages.forEach((items) => {
           const sheet = box("fx-sheet");
@@ -900,13 +915,13 @@
     function sheetFit(ids, name) {
       const key = name + "\n" + ids.join(" ");
       if (fitCache.key !== key) {
-        fitCache = { key, r: ids.length ? measuring(() => fitForms(name || DEFAULT_NAME, "My formula sheet", formsOf(ids))) : null };
+        fitCache = { key, r: ids.length ? measuring(() => fitForms(name || DEFAULT_NAME, t("My formula sheet"), formsOf(ids))) : null };
       }
       return fitCache.r;
     }
     const readable = (r) => !r || (r.fits && r.s >= MIN_READABLE);
     // Whether these formulas still print at a readable size on two pages.
-    const fitsReadably = (ids) => !ids.length || measuring(() => fitForms(cur().name || DEFAULT_NAME, "My formula sheet", formsOf(ids), MIN_READABLE)).fits;
+    const fitsReadably = (ids) => !ids.length || measuring(() => fitForms(cur().name || DEFAULT_NAME, t("My formula sheet"), formsOf(ids), MIN_READABLE)).fits;
     const ICON_PLUS = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
     const ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7 9 19l-5.5-5.5 1.41-1.41L9 16.17 19.59 5.59z"/></svg>';
     // Add formulas to the active sheet unless they'd make it print too small. Returns whether they went on.
@@ -924,7 +939,7 @@
         sh.items = sh.items.filter((id) => id !== f.id);
         saveSheets();
       } else if (!addToSheet([f.id])) {
-        toast(`“${sh.name}” is full: adding “${titleOf(f)}” would make the text too small to read on two pages.`, null, null, 5000);
+        toast(t("“{name}” is full: adding “{title}” would make the text too small to read on two pages.", { name: sh.name, title: titleOf(f) }), null, null, 5000);
         return;
       }
       apply();
@@ -933,11 +948,11 @@
       const mine = new Set(cur().items), name = cur().name;
       forms.forEach((f) => {
         const b = f.__fxAdd, on = mine.has(f.id);
-        if (!b || b.__on === on) { if (b) b.title = on ? `Remove from “${name}”` : `Add to “${name}”`; return; }
+        if (!b || b.__on === on) { if (b) b.title = on ? t("Remove from “{name}”", { name }) : t("Add to “{name}”", { name }); return; }
         b.__on = on;
         b.setAttribute("aria-pressed", String(on));
-        b.innerHTML = on ? `${ICON_CHECK}<span>On sheet</span>` : `${ICON_PLUS}<span>Sheet</span>`;
-        b.title = on ? `Remove from “${name}”` : `Add to “${name}”`;
+        b.innerHTML = on ? `${ICON_CHECK}<span>${t("On sheet")}</span>` : `${ICON_PLUS}<span>${t("Sheet")}</span>`;
+        b.title = on ? t("Remove from “{name}”", { name }) : t("Add to “{name}”", { name });
       });
     }
     function sheetUI() {
@@ -954,33 +969,34 @@
       if (sheetChip) {
         $(".fx-chip-name", sheetChip).textContent = sh.name || DEFAULT_NAME;
         $("span", sheetChip).textContent = sh.items.length;
-        sheetChip.title = `Show only the formulas on “${sh.name}”`;
+        sheetChip.title = t("Show only the formulas on “{name}”", { name: sh.name });
       }
       const view = q(".fx-my-view");
-      $("span", view).textContent = unit === "sheet" ? "Back to all formulas" : "Show this sheet";
+      $("span", view).textContent = unit === "sheet" ? t("Back to all formulas") : t("Show this sheet");
       view.setAttribute("aria-pressed", String(unit === "sheet"));
       // add all showing: only in the unit/filter views
       const addall = q(".fx-my-addall"), mine = new Set(sh.items);
       const missing = unit === "sheet" ? [] : forms.filter((f) => !f.hidden && !mine.has(f.id));
       addall.hidden = unit === "sheet";
       addall.disabled = !missing.length;
-      addall.textContent = missing.length ? `Add all ${missing.length} showing` : "All showing are on it";
+      addall.textContent = missing.length ? t("Add all {n} showing", { n: missing.length }) : t("All showing are on it");
       q(".fx-my-clear").disabled = !sh.items.length;
       // how it prints
       const r = sheetFit(sh.items, sh.name), bar = $(".fx-my-bar span", my), status = q(".fx-my-status");
       let text, cls = "";
-      if (!r) { text = "Empty. Tap + Sheet on any formula below to add it."; bar.style.width = "0%"; }
+      if (!r) { text = t("Empty. Tap + Sheet on any formula below to add it."); bar.style.width = "0%"; }
       else {
-        const count = `${sh.items.length} formula${sh.items.length === 1 ? "" : "s"}`;
+        const count = nForms(sh.items.length), pct = Math.round(r.fill * 100);
         if (r.s >= 1) {
-          text = `${count} · ${r.pages.length === 1 ? "fits on one page" : "fits on both sides of one page"} at full size · ${Math.round(r.fill * 100)}% full`;
+          text = r.pages.length === 1 ? t("{count} · fits on one page at full size · {pct}% full", { count, pct })
+            : t("{count} · fits on both sides of one page at full size · {pct}% full", { count, pct });
           bar.style.width = Math.max(2, r.fill * 100) + "%";
         } else {
-          text = `${count} · text shrunk to ${Math.round(r.s * 100)}% to stay on both sides of one page`;
+          text = t("{count} · text shrunk to {pct}% to stay on both sides of one page", { count, pct: Math.round(r.s * 100) });
           cls = r.s < 0.8 ? "is-tight" : "is-shrunk";
           bar.style.width = "100%";
         }
-        if (!readable(r)) { text = `${count} · too many to read on two pages: remove a few before printing`; cls = "is-full"; }
+        if (!readable(r)) { text = t("{count} · too many to read on two pages: remove a few before printing", { count }); cls = "is-full"; }
       }
       status.textContent = text;
       my.dataset.state = cls;
@@ -1008,8 +1024,8 @@
       q(".fx-my-name").onblur = (e) => { if (!e.target.value.trim()) { cur().name = DEFAULT_NAME; saveSheets(); apply(); } };
       q(".fx-my-new").onclick = () => {
         let k = state.list.length + 1;
-        while (state.list.some((s) => s.name === `Formula sheet ${k}`)) k++;
-        const sh = { id: "s" + Date.now().toString(36), name: `Formula sheet ${k}`, items: [] };
+        while (state.list.some((s) => s.name === t("Formula sheet {k}", { k }))) k++;
+        const sh = { id: "s" + Date.now().toString(36), name: t("Formula sheet {k}", { k }), items: [] };
         state.list.push(sh);
         state.active = sh.id;
         saveSheets();
@@ -1019,7 +1035,8 @@
       };
       q(".fx-my-del").onclick = () => {
         const sh = cur();
-        if (!confirm(`Delete “${sh.name}”${sh.items.length ? ` and its ${plural(sh.items.length, "formula")}` : ""}? This can't be undone.`)) return;
+        if (!confirm(sh.items.length ? t("Delete “{name}” and its {count}? This can't be undone.", { name: sh.name, count: nForms(sh.items.length) })
+          : t("Delete “{name}”? This can't be undone.", { name: sh.name }))) return;
         state.list = state.list.filter((s) => s !== sh);
         if (!state.list.length) state.list.push({ id: "s" + Date.now().toString(36), name: DEFAULT_NAME, items: [] });
         state.active = state.list[0].id;
@@ -1038,13 +1055,13 @@
           if (fitsReadably(inOrder(sh.items.concat(todo.slice(0, mid))))) lo = mid; else hi = mid - 1;
         }
         if (lo) addToSheet(todo.slice(0, lo));
-        toast(lo ? `Added ${lo} of ${todo.length}: the rest won't fit on two pages at a readable size.`
-          : `“${sh.name}” is full: no more formulas fit on two pages at a readable size.`, null, null, 5000);
+        toast(lo ? t("Added {n} of {total}: the rest won't fit on two pages at a readable size.", { n: lo, total: todo.length })
+          : t("“{name}” is full: no more formulas fit on two pages at a readable size.", { name: sh.name }), null, null, 5000);
         apply();
       };
       q(".fx-my-clear").onclick = () => {
         const sh = cur();
-        if (!confirm(`Take all ${plural(sh.items.length, "formula")} off “${sh.name}”?`)) return;
+        if (!confirm(t("Take all {count} off “{name}”?", { count: nForms(sh.items.length), name: sh.name }))) return;
         sh.items = [];
         saveSheets();
         apply();
@@ -1087,7 +1104,7 @@
       txt.classList.remove("qc-in"); void txt.offsetWidth; txt.classList.add("qc-in");
       txt.textContent = q.text;
       $("#qs-who").innerHTML = "— " + esc(q.who || "Ms. Boppana") + (q.context ? `<small>${esc(q.context)}</small>` : "");
-      $("#qs-kicker").textContent = q === quoteOfDay() ? "Quote of the day" : "Random quote";
+      $("#qs-kicker").textContent = q === quoteOfDay() ? t("Quote of the day") : t("Random quote");
       $("#qs-find").href = "#" + q.id;
     }
     // same quote as the home page: today's, or the one the home page's "All quotes" link passed along
@@ -1133,30 +1150,31 @@
   // The service worker (sw.js, generated by wiki/pwa.py) saves every page for offline use.
   const MEDIA_CACHE = "apchem-media";
   const ROOT_PATH = new URL(ROOT).pathname;
-  const pagePath = () => location.pathname.slice(ROOT_PATH.length);   // "units/05-thermodynamics/enthalpy/"
+  const pagePath = () => location.pathname.slice(ROOT_PATH.length);   // "units/05-thermodynamics/enthalpy/" ("zh/units/…" in Chinese)
+  const localPath = () => unprefixed(pagePath());                       // the same without the language prefix
   const fmtMB = (b) => (b / 1048576 >= 10 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)) + " MB";
   let toastEl = null;
   function toast(msg, action, onAction, ms) {
     if (toastEl) toastEl.remove();
-    const t = toastEl = document.createElement("div");
-    t.className = "toast";
-    t.setAttribute("role", "status");
-    t.innerHTML = `<span class="toast-msg">${esc(msg)}</span>` +
+    const el = toastEl = document.createElement("div");
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<span class="toast-msg">${esc(msg)}</span>` +
       (action ? `<button type="button" class="btn btn-primary toast-act">${esc(action)}</button>` : "") +
-      `<button type="button" class="toast-x" aria-label="Dismiss">${ICON.close}</button>`;
-    document.body.appendChild(t);
-    void t.offsetWidth;
-    t.classList.add("is-on");
-    if (action) $(".toast-act", t).onclick = () => { t.remove(); onAction(); };
-    $(".toast-x", t).onclick = () => t.remove();
-    if (ms) setTimeout(() => { if (t.isConnected) t.remove(); }, ms);
+      `<button type="button" class="toast-x" aria-label="${esc(t("Dismiss"))}">${ICON.close}</button>`;
+    document.body.appendChild(el);
+    void el.offsetWidth;
+    el.classList.add("is-on");
+    if (action) $(".toast-act", el).onclick = () => { el.remove(); onAction(); };
+    $(".toast-x", el).onclick = () => el.remove();
+    if (ms) setTimeout(() => { if (el.isConnected) el.remove(); }, ms);
   }
   function initPWA() {
     // back button: an app opened from the Home Screen has no browser back button
     const back = $(".app-back");
-    if (back && STANDALONE && pagePath() !== "") {
+    if (back && STANDALONE && localPath() !== "") {
       back.hidden = false;
-      back.onclick = () => { if (history.length > 1) history.back(); else location.href = ROOT; };
+      back.onclick = () => { if (history.length > 1) history.back(); else location.href = HOME; };
     }
     // share this page (iPhone share sheet, Android, Mac Safari…)
     const share = $(".share-btn");
@@ -1168,7 +1186,7 @@
     const pill = $(".offline-pill");
     const net = (quiet) => {
       if (pill) pill.hidden = navigator.onLine;
-      if (!quiet) toast(navigator.onLine ? "Back online." : "You're offline. Saved pages still work.", null, null, 3500);
+      if (!quiet) toast(navigator.onLine ? t("Back online.") : t("You're offline. Saved pages still work."), null, null, 3500);
     };
     net(true);
     window.addEventListener("online", () => { net(false); if (swReg) swReg.update().catch(() => {}); });
@@ -1185,7 +1203,7 @@
         });
       }).catch(() => {});
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (hadController) toast("The app was updated with the newest notes.", "Refresh", () => location.reload());
+        if (hadController) toast(t("The app was updated with the newest notes."), t("Refresh"), () => location.reload());
         window.dispatchEvent(new Event("apchem-sw"));
       });
     }
@@ -1203,7 +1221,7 @@
       card.hidden = false;
       card.onclick = () => { try { sessionStorage.setItem("apchem.resume", last.u); } catch (e) { /* private mode */ } };
     }
-    const article = document.body.classList.contains("page-article") && $(".prose") && !["settings/", "offline/", "tags/"].includes(path);
+    const article = document.body.classList.contains("page-article") && $(".prose") && !["settings/", "offline/", "tags/"].includes(localPath());
     if (!article) return;
     let resume = null;
     try { resume = sessionStorage.getItem("apchem.resume"); sessionStorage.removeItem("apchem.resume"); } catch (e) { /* private mode */ }
@@ -1239,24 +1257,24 @@
     const card = $("#set-app");
     if (!card) return;
     const b = DATA.build || {};
-    $("#app-version").textContent = "Version " + (b.date || "?") + (b.commit ? " · " + b.commit : "");
+    $("#app-version").textContent = t("Version {v}", { v: (b.date || "?") + (b.commit ? " · " + b.commit : "") });
     const status = $("#app-status");
-    if (!("serviceWorker" in navigator) || !window.caches) status.textContent = "This browser can't save pages for offline use.";
-    else if (navigator.serviceWorker.controller) status.textContent = "✓ Offline ready: every notes page is saved on this device.";
-    else status.textContent = "Getting offline ready… (this takes a few seconds the first time)";
+    if (!("serviceWorker" in navigator) || !window.caches) status.textContent = t("This browser can't save pages for offline use.");
+    else if (navigator.serviceWorker.controller) status.textContent = t("✓ Offline ready: every notes page is saved on this device.");
+    else status.textContent = t("Getting offline ready… (this takes a few seconds the first time)");
     const inst = $("#app-install");
-    if (STANDALONE) inst.innerHTML = "✓ Installed as an app on this device.";
-    else if (IS_IOS) inst.innerHTML = "Install it: in Safari, tap <b>Share</b> " + ICON.share + " then <b>Add to Home Screen</b>.";
-    else if (installPrompt) inst.innerHTML = '<button class="btn btn-primary" type="button" id="app-install-btn">' + icon("cellphone-arrow-down") + " Install app</button>";
-    else inst.innerHTML = "Install it from your browser's menu (<b>Install app</b> or <b>Add to Home Screen</b>).";
+    if (STANDALONE) inst.innerHTML = t("✓ Installed as an app on this device.");
+    else if (IS_IOS) inst.innerHTML = t("Install it: in Safari, tap <b>Share</b> {icon} then <b>Add to Home Screen</b>.", { icon: ICON.share });
+    else if (installPrompt) inst.innerHTML = '<button class="btn btn-primary" type="button" id="app-install-btn">' + icon("cellphone-arrow-down") + " " + t("Install app") + "</button>";
+    else inst.innerHTML = t("Install it from your browser's menu (<b>Install app</b> or <b>Add to Home Screen</b>).");
     const ib = $("#app-install-btn");
     if (ib) ib.onclick = async () => { installPrompt.prompt(); await installPrompt.userChoice.catch(() => {}); installPrompt = null; refreshAppCard(); };
     const m = await mediaStatus();
-    $("#app-save-all").textContent = m.saved >= m.total && m.total ? "✓ Everything saved" : `Save all for offline (${fmtMB(m.bytes)})`;
+    $("#app-save-all").textContent = m.saved >= m.total && m.total ? t("✓ Everything saved") : t("Save all for offline ({size})", { size: fmtMB(m.bytes) });
     $("#app-save-all").disabled = !!(m.total && m.saved >= m.total);
     let usage = "";
-    try { const e = await navigator.storage.estimate(); usage = ` · ${fmtMB(e.usage || 0)} used on this device`; } catch (e) { /* not supported */ }
-    $("#app-storage").textContent = `Scans & PDFs saved: ${m.saved} of ${m.total}${usage}`;
+    try { const e = await navigator.storage.estimate(); usage = " · " + t("{size} used on this device", { size: fmtMB(e.usage || 0) }); } catch (e) { /* not supported */ }
+    $("#app-storage").textContent = t("Scans & PDFs saved: {saved} of {total}", { saved: m.saved, total: m.total }) + usage;
   }
   async function saveAllMedia() {
     const btn = $("#app-save-all"), bar = $("#app-progress");
@@ -1270,7 +1288,7 @@
     let done = 0, failed = 0, next = 0;
     btn.disabled = true;
     bar.hidden = false; bar.max = total; bar.value = 0;
-    const show = () => { bar.value = done; btn.textContent = `Saving… ${fmtMB(done)} of ${fmtMB(total)}`; };
+    const show = () => { bar.value = done; btn.textContent = t("Saving… {done} of {total}", { done: fmtMB(done), total: fmtMB(total) }); };
     await Promise.all([0, 1, 2, 3].map(async () => {
       while (next < todo.length) {
         const f = todo[next++], url = ROOT + f.u;
@@ -1284,11 +1302,12 @@
     }));
     bar.hidden = true;
     btn.disabled = false;
-    flash("#app-ok", failed ? `Saved, but ${failed} file(s) failed — try again when the connection is better.` : "✓ Everything is saved for offline.");
+    flash("#app-ok", failed ? t("Saved, but {n} file(s) failed — try again when the connection is better.", { n: failed }) : t("✓ Everything is saved for offline."));
     refreshAppCard();
   }
   async function clearAndRefresh() {
-    if (!confirm("Delete the app's saved copy and download everything fresh?\n\nYour name, settings, reading position and study time are kept. Saved scans will download again when you open them.")) return;
+    if (!confirm(t("Delete the app's saved copy and download everything fresh?") + "\n\n" +
+      t("Your name, settings, reading position and study time are kept. Saved scans will download again when you open them."))) return;
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
         await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
@@ -1312,26 +1331,27 @@
   const pageSection = () => { const c = $$(".crumbs a, .crumbs > span:not(.crumb-sep)"); return c.length > 1 ? c[c.length - 1].textContent.trim() : ""; };
   const listOf = (key) => { const v = store.get(key, []); return Array.isArray(v) ? v.filter((x) => x && typeof x.u === "string") : []; };
   const bookmarks = () => listOf("bookmarks");
-  function relTime(t) {
-    const s = (Date.now() - t) / 1000;
-    if (s < 60) return "just now";
-    if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-    if (s < 86400) return plural(Math.floor(s / 3600), "hour") + " ago";
+  function relTime(at) {
+    const s = (Date.now() - at) / 1000;
+    if (s < 60) return t("just now");
+    if (s < 3600) return t("{n} min ago", { n: Math.floor(s / 60) });
+    const h = Math.floor(s / 3600);
+    if (s < 86400) return h === 1 ? t("{n} hour ago", { n: h }) : t("{n} hours ago", { n: h });
     const d = Math.floor(s / 86400);
-    return d === 1 ? "yesterday" : d < 7 ? `${d} days ago` : fmtDate(new Date(t));
+    return d === 1 ? t("yesterday") : d < 7 ? t("{n} days ago", { n: d }) : fmtDate(new Date(at));
   }
   const pageRow = (p, meta) => `<a class="recent-row" href="${esc(ROOT + p.u)}"><span class="rr-title">${esc(p.t || p.u)}</span>` +
     `<span class="rr-meta">${esc(meta || "")}</span></a>`;
-  const canSave = () => document.body.classList.contains("page-article") && !!$(".article-head") && !NO_HISTORY.includes(pagePath());
+  const canSave = () => document.body.classList.contains("page-article") && !!$(".article-head") && !NO_HISTORY.includes(localPath());
   function toggleBookmark() {
     const path = pagePath();
     let list = bookmarks();
     if (list.some((b) => b.u === path)) {
       list = list.filter((b) => b.u !== path);
-      toast("Removed from your saved pages.", null, null, 2500);
+      toast(t("Removed from your saved pages."), null, null, 2500);
     } else {
       list.unshift({ u: path, t: pageTitle(), s: pageSection(), at: Date.now() });
-      toast("Saved to your pages.", "View", () => { location.href = ROOT + "saved/"; }, 4000);
+      toast(t("Saved to your pages."), t("View"), () => { location.href = HOME + "saved/"; }, 4000);
     }
     store.set("bookmarks", list);
     bookmarksChanged();
@@ -1342,7 +1362,7 @@
     const on = bookmarks().some((b) => b.u === pagePath());
     btn.hidden = false;
     btn.setAttribute("aria-pressed", String(on));
-    btn.title = on ? "Remove from saved pages" : "Save this page";
+    btn.title = on ? t("Remove from saved pages") : t("Save this page");
     btn.setAttribute("aria-label", btn.title);
   }
   // everywhere bookmarks show up: title button, home page, Saved Pages, tools panel
@@ -1371,7 +1391,7 @@
     $("#yp-recent").hidden = !rec.length;
     box.hidden = !bm.length && !rec.length;
     $("#yp-saved-list").innerHTML = bm.slice(0, 5).map((p) => pageRow(p, p.s)).join("") +
-      (bm.length > 5 ? `<a class="yp-more" href="${ROOT}saved/">All ${bm.length} saved pages ${icon("arrow-right")}</a>` : "");
+      (bm.length > 5 ? `<a class="yp-more" href="${HOME}saved/">${t("All {n} saved pages", { n: bm.length })} ${icon("arrow-right")}</a>` : "");
     $("#yp-recent-list").innerHTML = rec.slice(0, 5).map((p) => pageRow(p, relTime(p.at))).join("");
   }
   async function renderSavedPage() {
@@ -1380,14 +1400,14 @@
     const draw = () => {
       const bm = bookmarks(), rec = listOf("recent");
       root.innerHTML = `
-        <section class="set-card"><h3>${icon("bookmark-outline")} Saved pages <span class="sp-count">${bm.length || ""}</span></h3>
-          ${bm.length ? `<div class="saved-list">${bm.map((p) => `<div class="saved-row">${pageRow(p, p.s)}<button type="button" class="icon-btn sp-remove" data-remove-bm="${esc(p.u)}" aria-label="Remove ${esc(p.t)} from saved pages" title="Remove">${ICON.close}</button></div>`).join("")}</div>`
-            : `<p class="sp-empty">Nothing saved yet. Tap the bookmark ${icon("bookmark-outline")} next to any page's title to save it here.</p>`}
+        <section class="set-card"><h3>${icon("bookmark-outline")} ${t("Saved pages")} <span class="sp-count">${bm.length || ""}</span></h3>
+          ${bm.length ? `<div class="saved-list">${bm.map((p) => `<div class="saved-row">${pageRow(p, p.s)}<button type="button" class="icon-btn sp-remove" data-remove-bm="${esc(p.u)}" aria-label="${esc(t("Remove {title} from saved pages", { title: p.t }))}" title="${esc(t("Remove"))}">${ICON.close}</button></div>`).join("")}</div>`
+            : `<p class="sp-empty">${t("Nothing saved yet. Tap the bookmark {icon} next to any page's title to save it here.", { icon: icon("bookmark-outline") })}</p>`}
         </section>
-        <section class="set-card"><h3>${icon("history")} Recently viewed</h3>
+        <section class="set-card"><h3>${icon("history")} ${t("Recently viewed")}</h3>
           ${rec.length ? `<div class="saved-list">${rec.map((p) => `<div class="saved-row">${pageRow(p, (p.s ? p.s + " · " : "") + relTime(p.at))}</div>`).join("")}</div>
-            <div class="set-row"><button type="button" class="btn" id="sp-clear">Clear history</button></div>`
-            : `<p class="sp-empty">Pages you read show up here.</p>`}
+            <div class="set-row"><button type="button" class="btn" id="sp-clear">${t("Clear history")}</button></div>`
+            : `<p class="sp-empty">${t("Pages you read show up here.")}</p>`}
         </section>`;
       $$("[data-remove-bm]", root).forEach((b) => { b.onclick = () => { store.set("bookmarks", bookmarks().filter((x) => x.u !== b.dataset.removeBm)); bookmarksChanged(); }; });
       const clear = $("#sp-clear", root);
@@ -1474,9 +1494,9 @@
     store.set("focus", Object.assign(st, { mode: was === "focus" ? "break" : "focus", status: "idle", endsAt: 0, left: 0 }));
     if (was === "focus") {
       creditFocus(len, true);
-      toast(`Focus session done (+${fmtDur(len)} study time). Time for a break.`, "Start break", () => focusStart("break"));
+      toast(t("Focus session done (+{dur} study time). Time for a break.", { dur: fmtDur(len) }), t("Start break"), () => focusStart("break"));
     } else {
-      toast("Break's over. Ready for another focus session?", "Start focus", () => focusStart("focus"));
+      toast(t("Break's over. Ready for another focus session?"), t("Start focus"), () => focusStart("focus"));
     }
     chime();
   }
@@ -1487,12 +1507,13 @@
     const left = focusLeft(st), active = st.status !== "idle";
     const pill = $(".focus-pill");
     if (pill) {
-      pill.hidden = !active || pagePath() === "focus/" || (toolOpen() === "focus" && TOOLS_MQ.matches); // the panel shows the time
+      pill.hidden = !active || localPath() === "focus/" || (toolOpen() === "focus" && TOOLS_MQ.matches); // the panel shows the time
       pill.classList.toggle("is-break", st.mode === "break");
       pill.classList.toggle("is-paused", st.status === "paused");
-      $(".fp-label", pill).textContent = st.mode === "break" ? "Break" : "";
+      $(".fp-label", pill).textContent = st.mode === "break" ? t("Break") : "";
       $(".fp-time", pill).textContent = mmss(left);
-      pill.title = `${st.mode === "focus" ? "Focus" : "Break"}: ${mmss(left)} left${st.status === "paused" ? " (paused)" : ""}`;
+      pill.title = (st.mode === "focus" ? t("Focus: {time} left", { time: mmss(left) }) : t("Break: {time} left", { time: mmss(left) })) +
+        (st.status === "paused" ? " " + t("(paused)") : "");
     }
     const toolBtn = $('[data-tool-btn="focus"]');
     if (toolBtn) {
@@ -1500,7 +1521,7 @@
       toolBtn.classList.toggle("is-running", active);
       toolBtn.classList.toggle("is-break", st.mode === "break");
       toolBtn.classList.toggle("is-paused", st.status === "paused");
-      toolBtn.title = active ? `Focus Timer: ${mmss(left)} left` : "Focus Timer";
+      toolBtn.title = active ? t("Focus Timer: {time} left", { time: mmss(left) }) : t("Focus Timer");
     }
     const page = $("#focus-timer"), panel = $("#tb-focus");
     if (page) renderFocus(page, st, left, false);
@@ -1679,23 +1700,23 @@
   const focusVesselHTML = () => `
     <div class="fv">
       <canvas class="fv-canvas" aria-hidden="true"></canvas>
-      <div class="fv-read"><span class="fc-time" role="timer">25:00</span><span class="fc-status"><span class="fc-phase">Focus</span><span class="fc-sub"></span></span></div>
-      <div class="fv-read fv-wet" aria-hidden="true"><span class="fc-time-wet">25:00</span><span class="fc-status"><span class="fc-phase-wet">Focus</span><span class="fc-sub-wet"></span></span></div>
+      <div class="fv-read"><span class="fc-time" role="timer">25:00</span><span class="fc-status"><span class="fc-phase">${t("Focus")}</span><span class="fc-sub"></span></span></div>
+      <div class="fv-read fv-wet" aria-hidden="true"><span class="fc-time-wet">25:00</span><span class="fc-status"><span class="fc-phase-wet">${t("Focus")}</span><span class="fc-sub-wet"></span></span></div>
     </div>`;
   const focusControlsHTML = () => `
     <div class="focus-actions">
-      <button type="button" class="btn btn-primary fc-main">Start focus</button>
-      <button type="button" class="btn fc-skip">Skip</button>
-      <button type="button" class="btn fc-reset">Reset</button>
+      <button type="button" class="btn btn-primary fc-main">${t("Start focus")}</button>
+      <button type="button" class="btn fc-skip">${t("Skip")}</button>
+      <button type="button" class="btn fc-reset">${t("Reset")}</button>
     </div>
     <div class="fc-opts">
-      <div class="focus-presets" role="group" aria-label="Focus and break length">
-        ${FOCUS_PRESETS.map((p, i) => `<button type="button" class="btn" data-preset="${i}" title="${p[0]} min focus, ${p[1]} min break" aria-label="${p[0]} minutes focus, ${p[1]} minutes break">${p[0]}/${p[1]}</button>`).join("")}
+      <div class="focus-presets" role="group" aria-label="${esc(t("Focus and break length"))}">
+        ${FOCUS_PRESETS.map((p, i) => `<button type="button" class="btn" data-preset="${i}" title="${esc(t("{f} min focus, {b} min break", { f: p[0], b: p[1] }))}" aria-label="${esc(t("{f} minutes focus, {b} minutes break", { f: p[0], b: p[1] }))}">${p[0]}/${p[1]}</button>`).join("")}
       </div>
-      <label class="set-check" title="Play a chime when a session ends"><input type="checkbox" class="fc-chime"> Chime</label>
+      <label class="set-check" title="${esc(t("Play a chime when a session ends"))}"><input type="checkbox" class="fc-chime"> ${t("Chime")}</label>
     </div>
     <div class="fc-stats">
-      <span><b class="fc-n">0</b> sessions</span><span><b class="fc-today">0m</b> today</span><span><b class="fc-week">0m</b> this week</span>
+      <span><b class="fc-n">0</b> ${t("sessions")}</span><span><b class="fc-today">${fmtDur(0)}</b> ${t("today")}</span><span><b class="fc-week">${fmtDur(0)}</b> ${t("this week")}</span>
     </div>`;
   // draws the timer on its page (#focus-timer) or in the tools panel (compact)
   function renderFocus(root, st, left, compact) {
@@ -1716,10 +1737,10 @@
     }
     const len = phaseLen(st);
     root.classList.toggle("is-break", st.mode === "break");
-    q("fc-phase").textContent = st.mode === "focus" ? "Focus" : "Break";
+    q("fc-phase").textContent = st.mode === "focus" ? t("Focus") : t("Break");
     q("fc-time").textContent = mmss(left);
-    q("fc-sub").textContent = st.status === "paused" ? "Paused" : st.status === "running" ? `ends ${new Date(st.endsAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Ready";
-    q("fc-main").textContent = st.status === "running" ? "Pause" : st.status === "paused" ? "Resume" : st.mode === "focus" ? "Start focus" : "Start break";
+    q("fc-sub").textContent = st.status === "paused" ? t("Paused") : st.status === "running" ? t("ends {time}", { time: fmtTime(new Date(st.endsAt)) }) : t("Ready");
+    q("fc-main").textContent = st.status === "running" ? t("Pause") : st.status === "paused" ? t("Resume") : st.mode === "focus" ? t("Start focus") : t("Start break");
     q("fc-reset").disabled = st.status === "idle" && st.mode === "focus";
     $$("[data-preset]", root).forEach((b) => {
       const p = FOCUS_PRESETS[+b.dataset.preset];
@@ -1734,7 +1755,7 @@
     q("fc-n").textContent = today.n;
     q("fc-today").textContent = fmtDur(today.s);
     q("fc-week").textContent = fmtDur(week);
-    if (!compact) document.title = st.status === "running" ? `${mmss(left)} · ${st.mode === "focus" ? "Focus" : "Break"}` : baseTitle;
+    if (!compact) document.title = st.status === "running" ? `${mmss(left)} · ${st.mode === "focus" ? t("Focus") : t("Break")}` : baseTitle;
     ["time", "phase", "sub"].forEach((k) => { q(`fc-${k}-wet`).textContent = q(`fc-${k}`).textContent; });
     root._vessel = root._vessel || createVessel($(".fv", root));
     root._vessel.set({ level: focusLevel(st, left), mode: st.mode, status: st.status, minutes: len / 60 });
@@ -1753,16 +1774,16 @@
     let s = String(raw || "").replace(SUBSCRIPTS, (c) => String(c.charCodeAt(0) - 0x2080)).replace(/[·•∙⋅*]/g, ".").replace(/\s+/g, "");
     const notes = [];
     const state = /\((s|l|g|aq)\)$/i.exec(s);
-    if (state) { s = s.slice(0, state.index); notes.push(`The state symbol (${state[1]}) doesn't change the molar mass.`); }
+    if (state) { s = s.slice(0, state.index); notes.push(t("The state symbol ({s}) doesn't change the molar mass.", { s: state[1] })); }
     const charge = /\^.*$|[+-]+$/.exec(s);
-    if (charge && s.length > charge[0].length) { s = s.slice(0, charge.index); notes.push("The charge is ignored: electrons have almost no mass."); }
+    if (charge && s.length > charge[0].length) { s = s.slice(0, charge.index); notes.push(t("The charge is ignored: electrons have almost no mass.")); }
     if (!s) return null;
     const counts = {};
     const add = (into, from, k) => { Object.keys(from).forEach((e) => { into[e] = (into[e] || 0) + from[e] * k; }); };
     s.split(".").forEach((part, pi) => {
-      if (!part) throw new Error(pi ? "Something is missing after the dot." : "Something is missing before the dot.");
+      if (!part) throw new Error(pi ? t("Something is missing after the dot.") : t("Something is missing before the dot."));
       let i = 0;
-      const num = () => { const m = /^\d+/.exec(part.slice(i)); if (!m) return 1; i += m[0].length; const n = parseInt(m[0], 10); if (!n) throw new Error("A number in a formula can't be 0."); return n; };
+      const num = () => { const m = /^\d+/.exec(part.slice(i)); if (!m) return 1; i += m[0].length; const n = parseInt(m[0], 10); if (!n) throw new Error(t("A number in a formula can't be 0.")); return n; };
       const coef = num();
       const seq = (close) => {
         const c = {};
@@ -1770,22 +1791,22 @@
           const ch = part[i];
           if (ch === "(" || ch === "[") { i++; const inner = seq(ch === "(" ? ")" : "]"); add(c, inner, num()); continue; }
           if (ch === ")" || ch === "]") {
-            if (ch !== close) throw new Error(close ? `Expected "${close}" but found "${ch}".` : `There's a "${ch}" without a matching opening bracket.`);
+            if (ch !== close) throw new Error(close ? t("Expected “{close}” but found “{ch}”.", { close, ch }) : t("There’s a “{ch}” without a matching opening bracket.", { ch }));
             i++; return c;
           }
           const m = /^[A-Z][a-z]?/.exec(part.slice(i));
           if (!m) {
-            if (/[a-z]/.test(ch)) throw new Error("Element symbols start with a capital letter: CO is carbon monoxide, Co is cobalt.");
-            if (/\d/.test(ch)) throw new Error("A number has to come after an element or a bracket.");
-            throw new Error(`"${ch}" can't be part of a formula.`);
+            if (/[a-z]/.test(ch)) throw new Error(t("Element symbols start with a capital letter: CO is carbon monoxide, Co is cobalt."));
+            if (/\d/.test(ch)) throw new Error(t("A number has to come after an element or a bracket."));
+            throw new Error(t("“{ch}” can't be part of a formula.", { ch }));
           }
           const sym = m[0];
-          if (!EL[sym]) throw new Error(`"${sym}" isn't an element symbol.`);
-          if (EL[sym].v === null) throw new Error(`${EL[sym].name} (${sym}) has no atomic mass on the AP periodic table.`);
+          if (!EL[sym]) throw new Error(t("“{sym}” isn't an element symbol.", { sym }));
+          if (EL[sym].v === null) throw new Error(t("{name} ({sym}) has no atomic mass on the AP periodic table.", { name: EL[sym].name, sym }));
           i += sym.length;
           c[sym] = (c[sym] || 0) + num();
         }
-        if (close) throw new Error(`Missing "${close}".`);
+        if (close) throw new Error(t("Missing “{close}”.", { close }));
         return c;
       };
       add(counts, seq(""), coef);
@@ -1807,7 +1828,7 @@
   }
   const sigText = (x, n = 4) => sigTex(x, n).replace("\\cdot10^{", "e").replace("}", "");
   function texInto(el, tex) {
-    if (window.katex) { try { window.katex.render(tex, el, { throwOnError: false }); return; } catch (e) { /* fall through */ } }
+    if (window.katex) { try { window.katex.render(tex, el, { throwOnError: false, strict: "ignore" }); return; } catch (e) { /* fall through */ } }
     el.textContent = tex;
   }
   const MM_FIELDS = ["mm-g", "mm-mol", "mm-n"];
@@ -1824,9 +1845,9 @@
     const inputId = compact ? "tb-mm-input" : "mm-input";
     root.innerHTML = `
       <form class="mm-form" autocomplete="off">
-        <label for="${inputId}">Formula</label>
-        <div class="mm-row"><input id="${inputId}" class="mm-input" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${compact ? "Type a formula, e.g. Ca(NO3)2" : "e.g. Ca(NO3)2 or CuSO4·5H2O"}">
-          ${compact ? "" : `<button class="btn btn-primary" type="submit">Calculate</button>`}</div>
+        <label for="${inputId}">${t("Formula")}</label>
+        <div class="mm-row"><input id="${inputId}" class="mm-input" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(compact ? t("Type a formula, e.g. Ca(NO3)2") : t("e.g. Ca(NO3)2 or CuSO4·5H2O"))}">
+          ${compact ? "" : `<button class="btn btn-primary" type="submit">${t("Calculate")}</button>`}</div>
         <div class="mm-chips"></div>
       </form>
       <div class="mm-out" aria-live="polite"></div>`;
@@ -1837,9 +1858,9 @@
     const chips = () => {
       const h = recentFormulas();
       const tries = compact && h.length ? [] : EXAMPLES.filter((f) => !h.includes(f));
-      const label = (t) => (compact ? "" : `<span class="mm-chip-label">${t}</span>`);
-      q("mm-chips").innerHTML = (h.length ? `${label("Recent")}${h.map((f) => `<button type="button" class="chip" data-f="${esc(f)}">${esc(f)}</button>`).join("")}` : "") +
-        (tries.length ? `${label("Try")}${tries.map((f) => `<button type="button" class="chip" data-f="${esc(f)}">${esc(f)}</button>`).join("")}` : "");
+      const label = (s) => (compact ? "" : `<span class="mm-chip-label">${s}</span>`);
+      q("mm-chips").innerHTML = (h.length ? `${label(t("Recent"))}${h.map((f) => `<button type="button" class="chip" data-f="${esc(f)}">${esc(f)}</button>`).join("")}` : "") +
+        (tries.length ? `${label(t("Try"))}${tries.map((f) => `<button type="button" class="chip" data-f="${esc(f)}">${esc(f)}</button>`).join("")}` : "");
       $$("[data-f]", root).forEach((b) => { b.onclick = () => { input.value = b.dataset.f; calc(true); }; });
     };
     const remember = (f) => { store.set("mmHistory", [{ u: f }].concat(listOf("mmHistory").filter((x) => x.u !== f)).slice(0, 6)); chips(); };
@@ -1856,19 +1877,19 @@
       out.innerHTML = `
         <div class="mm-result">
           <div class="mm-formula"></div>
-          <div class="mm-total"><span>Molar mass</span><b>${total}</b> g/mol</div>
+          <div class="mm-total"><span>${t("Molar mass")}</span><b>${total}</b> g/mol</div>
           <div class="mm-work"></div>
           ${r.notes.map((n) => `<p class="set-hint">${esc(n)}</p>`).join("")}
         </div>
-        <div class="table-wrap"><table class="mm-table"><thead><tr><th>Element</th><th>Count</th><th>Atomic mass</th><th>Subtotal</th><th>Mass %</th></tr></thead>
+        <div class="table-wrap"><table class="mm-table"><thead><tr><th>${t("Element")}</th><th>${t("Count")}</th><th>${t("Atomic mass")}</th><th>${t("Subtotal")}</th><th>${t("Mass %")}</th></tr></thead>
           <tbody>${r.rows.map((x) => `<tr><td><b>${esc(x.sym)}</b> <span class="mm-name">${esc(x.name)}</span></td><td>${x.n}</td><td>${esc(x.m)}</td><td>${x.sub.toFixed((x.m.split(".")[1] || "").length)}</td><td>${x.pct.toFixed(2)}%</td></tr>`).join("")}</tbody>
-          <tfoot><tr><td>Total</td><td></td><td></td><td>${total}</td><td>100%</td></tr></tfoot></table></div>
+          <tfoot><tr><td>${t("Total")}</td><td></td><td></td><td>${total}</td><td>100%</td></tr></tfoot></table></div>
         <section class="mm-conv">
-          <h3>Convert</h3>
+          <h3>${t("Convert")}</h3>
           <div class="mm-conv-row">
-            <label>Grams <input type="text" inputmode="decimal" class="mm-g" placeholder="g"></label>
-            <label>Moles <input type="text" inputmode="decimal" class="mm-mol" placeholder="mol"></label>
-            <label>Particles <input type="text" inputmode="decimal" class="mm-n" placeholder="${compact ? "3.01e23" : "e.g. 3.01e23"}"></label>
+            <label>${t("Grams")} <input type="text" inputmode="decimal" class="mm-g" placeholder="g"></label>
+            <label>${t("Moles")} <input type="text" inputmode="decimal" class="mm-mol" placeholder="mol"></label>
+            <label>${t("Particles")} <input type="text" inputmode="decimal" class="mm-n" placeholder="${compact ? "3.01e23" : esc(t("e.g. 3.01e23"))}"></label>
           </div>
           <div class="mm-chain"></div>
           <p class="set-hint mm-sf"></p>
@@ -1903,17 +1924,17 @@
       if (from !== "mm-g") q("mm-g").value = sigText(g, sf);
       if (from !== "mm-mol") q("mm-mol").value = sigText(mol, sf);
       if (from !== "mm-n") q("mm-n").value = sigText(n, sf);
-      const Mt = `${M.toFixed(2)}\\ \\text{g}`, NAt = "6.022\\cdot10^{23}";
+      const Mt = `${M.toFixed(2)}\\ \\text{g}`, NAt = "6.022\\cdot10^{23}", PT = `\\text{${t("particles")}}`;
       const tex = from === "mm-g"
-        ? `${sigTex(val, sf)}\\ \\text{g}\\cdot\\dfrac{1\\ \\text{mol}}{${Mt}} = ${sigTex(mol, sf)}\\ \\text{mol}\\cdot\\dfrac{${NAt}}{1\\ \\text{mol}} = ${sigTex(n, sf)}\\ \\text{particles}`
+        ? `${sigTex(val, sf)}\\ \\text{g}\\cdot\\dfrac{1\\ \\text{mol}}{${Mt}} = ${sigTex(mol, sf)}\\ \\text{mol}\\cdot\\dfrac{${NAt}}{1\\ \\text{mol}} = ${sigTex(n, sf)}\\ ${PT}`
         : from === "mm-mol"
-          ? `${sigTex(val, sf)}\\ \\text{mol}\\cdot\\dfrac{${Mt}}{1\\ \\text{mol}} = ${sigTex(g, sf)}\\ \\text{g} \\qquad ${sigTex(val, sf)}\\ \\text{mol}\\cdot\\dfrac{${NAt}}{1\\ \\text{mol}} = ${sigTex(n, sf)}\\ \\text{particles}`
-          : `${sigTex(val, sf)}\\ \\text{particles}\\cdot\\dfrac{1\\ \\text{mol}}{${NAt}} = ${sigTex(mol, sf)}\\ \\text{mol}\\cdot\\dfrac{${Mt}}{1\\ \\text{mol}} = ${sigTex(g, sf)}\\ \\text{g}`;
+          ? `${sigTex(val, sf)}\\ \\text{mol}\\cdot\\dfrac{${Mt}}{1\\ \\text{mol}} = ${sigTex(g, sf)}\\ \\text{g} \\qquad ${sigTex(val, sf)}\\ \\text{mol}\\cdot\\dfrac{${NAt}}{1\\ \\text{mol}} = ${sigTex(n, sf)}\\ ${PT}`
+          : `${sigTex(val, sf)}\\ ${PT}\\cdot\\dfrac{1\\ \\text{mol}}{${NAt}} = ${sigTex(mol, sf)}\\ \\text{mol}\\cdot\\dfrac{${Mt}}{1\\ \\text{mol}} = ${sigTex(g, sf)}\\ \\text{g}`;
       texInto(chain, tex);
-      q("mm-sf").textContent = `Rounded to ${sf} significant figures${typed === sf ? ", like the number you typed" : ""}.`;
+      q("mm-sf").textContent = typed === sf ? t("Rounded to {n} significant figures, like the number you typed.", { n: sf }) : t("Rounded to {n} significant figures.", { n: sf });
     }
-    let t = 0;
-    input.oninput = () => { saveDraft(); clearTimeout(t); t = setTimeout(() => calc(false), 250); };
+    let typing = 0;
+    input.oninput = () => { saveDraft(); clearTimeout(typing); typing = setTimeout(() => calc(false), 250); };
     input.onblur = () => { if (cur && curF === input.value.trim()) remember(curF); };
     q("mm-form").onsubmit = (e) => { e.preventDefault(); calc(true); input.blur(); };
     chips();
@@ -1947,16 +1968,16 @@
         sec.hidden = !any;
       });
       const empty = $(".gl-empty"); if (empty) empty.hidden = shown > 0;
-      if (count) count.textContent = q ? `${shown} of ${count.dataset.total} terms` : label;
+      if (count) count.textContent = q ? t("{shown} of {total} terms", { shown, total: count.dataset.total }) : label;
     };
   }
 
   // ── study tools panel: opened from the top bar, desktop only (see wiki.css) ──
   // What's open, what's typed and the scroll position are saved, so the panel looks the same on the next page.
   const TOOLS = {
-    focus: { title: "Focus Timer", url: "focus/" },
-    molar: { title: "Molar Mass Calculator", url: "molar-mass/" },
-    saved: { title: "Bookmarks", url: "saved/" },
+    focus: { title: t("Focus Timer"), url: "focus/" },
+    molar: { title: t("Molar Mass Calculator"), url: "molar-mass/" },
+    saved: { title: t("Bookmarks"), url: "saved/" },
   };
   const TOOLS_MQ = window.matchMedia("(min-width: 1024px)");
   const toolOpen = () => html.getAttribute("data-tool") || "";
@@ -1969,12 +1990,12 @@
     const bm = bookmarks(), on = bm.some((b) => b.u === pagePath());
     save.hidden = $("#tb-panel").dataset.showing !== "saved" || !canSave();
     save.setAttribute("aria-pressed", String(on));
-    save.title = on ? "Remove this page" : "Save this page";
+    save.title = on ? t("Remove this page") : t("Save this page");
     save.setAttribute("aria-label", save.title);
     if (toolOpen() !== "saved") return;
     root.innerHTML = bm.length
-      ? `<div class="tb-list">${bm.map((p) => tbItem(p, shortSection(p.s), `<button type="button" class="icon-btn sp-remove" data-remove-bm="${esc(p.u)}" aria-label="Remove ${esc(p.t)} from saved pages" title="Remove">${ICON.close}</button>`)).join("")}</div>`
-      : `<p class="sp-empty">Nothing saved yet. Use the bookmark above to save this page.</p>`;
+      ? `<div class="tb-list">${bm.map((p) => tbItem(p, shortSection(p.s), `<button type="button" class="icon-btn sp-remove" data-remove-bm="${esc(p.u)}" aria-label="${esc(t("Remove {title} from saved pages", { title: p.t }))}" title="${esc(t("Remove"))}">${ICON.close}</button>`)).join("")}</div>`
+      : `<p class="sp-empty">${t("Nothing saved yet. Use the bookmark above to save this page.")}</p>`;
   }
   // copies this page's Contents into the panel (before initScrollSpy, so the current section is highlighted there too)
   function mountPanelContents() {
@@ -1997,7 +2018,7 @@
     if (tool) {
       $("#tb-panel").dataset.showing = tool; // kept after closing, so the tool stays visible while the panel slides out
       $(".tb-title").textContent = TOOLS[tool].title;
-      $(".tb-full").href = ROOT + TOOLS[tool].url;
+      $(".tb-full").href = HOME + TOOLS[tool].url;
     }
     if (tool === "molar") {
       const r = $("#tb-molar");
@@ -2055,7 +2076,7 @@
   function initTabbar() {
     const bar = $(".tabbar");
     if (!bar) return;
-    const path = pagePath();
+    const path = localPath();
     const cur = path === "" ? "home" : path.startsWith("units/") ? "notes" : path === "formulas/" ? "formulas" : path === "saved/" ? "saved" : "";
     $$(".tab", bar).forEach((t) => { if (t.dataset.tab === cur) t.setAttribute("aria-current", "page"); });
     bar.addEventListener("click", (e) => {
@@ -2068,58 +2089,93 @@
     });
   }
 
+  // ── language: footer switch + Settings (the redirect itself is the before-paint script in base.html) ──
+  // apchem.lang = "auto" | "en" | "zh"; auto (or nothing saved) = this computer's language
+  const systemLang = () => (((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase().indexOf("zh") === 0 ? "zh" : "en");
+  // go to this page in another language; false if it's this one (or there's no such page)
+  function goToLanguage(code) {
+    const alt = $(`link[rel="alternate"][data-lang="${code}"]`);
+    if (code === LANG || !alt) return false;
+    location.href = alt.href.split("#")[0] + (alt.href.includes("?") ? "" : location.search) + location.hash;
+    return true;
+  }
+  function initLanguage() {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[data-set-lang]");
+      if (!a) return;
+      store.set("lang", a.dataset.setLang);   // remembered, so the other pages open in this language too
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // new tab/window: the browser opens it
+      e.preventDefault();
+      const href = a.href.split("#")[0];
+      location.href = href + (href.includes("?") ? "" : location.search) + location.hash;
+    });
+  }
+
   // ── Settings page ────────────────────────────────────────────────────────
   function flash(sel, msg) { const el = $(sel); if (!el) return; el.textContent = msg; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 2500); }
   function initSettings() {
     const root = $("#wiki-settings");
     if (!root) return;
     const p = prefs();
-    const cats = [["quote", "Ms. Boppana's quotes"], ["saying", "Classroom sayings"], ["mnemonic", "Mnemonics"]];
+    const cats = [["quote", t("Ms. Boppana's quotes")], ["saying", t("Classroom sayings")], ["mnemonic", t("Mnemonics")]];
+    const langs = [["auto", t("Automatic (match this computer)")], ["en", "English"], ["zh", "简体中文"]];
+    const langPref = ["en", "zh"].includes(store.get("lang", "auto")) ? store.get("lang", "auto") : "auto";
     root.innerHTML = `
-      <section class="set-card"><h3>Your name</h3>
-        <p>Used in the home-page greeting. Saved only in this browser.</p>
-        <form id="set-name" class="set-row"><input type="text" id="set-name-input" maxlength="40" placeholder="Your name" value="${esc(getName())}" aria-label="Your name">
-          <button class="btn btn-primary" type="submit">Save</button>
-          <button class="btn" type="button" id="set-name-clear">Clear</button></form>
-        <p class="set-ok" id="set-name-ok" hidden>Saved ✓</p></section>
-      <section class="set-card"><h3>Theme</h3>
-        <p><b>Automatic</b> follows your device's light/dark setting. The sun/moon button in the top bar switches too.</p>
-        <div class="set-row"><button class="btn" type="button" data-set-theme="auto">Automatic</button><button class="btn" type="button" data-set-theme="light">Light</button><button class="btn" type="button" data-set-theme="dark">Dark</button></div></section>
-      <section class="set-card"><h3>Text size</h3>
-        <p>Makes the notes bigger or smaller, handy for reading on a phone.</p>
-        <div class="set-row"><button class="btn" type="button" data-text-step="-1" aria-label="Smaller text">A−</button>
+      <section class="set-card" id="set-lang"><h3><span lang="en">Language</span> · <span lang="zh-Hans">语言</span></h3>
+        <p>${t("Which language the wiki is shown in. Automatic follows this computer's language setting.")}</p>
+        <div class="set-row"><select id="set-lang-select" class="set-select" aria-label="Language · 语言">
+          ${langs.map(([k, l]) => `<option value="${k}"${k === langPref ? " selected" : ""}${k === "auto" ? "" : ` lang="${k === "zh" ? "zh-Hans" : "en"}"`}>${esc(l)}</option>`).join("")}
+        </select></div>
+        <p class="set-ok" id="set-lang-ok" hidden></p></section>
+      <section class="set-card"><h3>${t("Your name")}</h3>
+        <p>${t("Used in the home-page greeting. Saved only in this browser.")}</p>
+        <form id="set-name" class="set-row"><input type="text" id="set-name-input" maxlength="40" placeholder="${esc(t("Your name"))}" value="${esc(getName())}" aria-label="${esc(t("Your name"))}">
+          <button class="btn btn-primary" type="submit">${t("Save")}</button>
+          <button class="btn" type="button" id="set-name-clear">${t("Clear")}</button></form>
+        <p class="set-ok" id="set-name-ok" hidden>${t("Saved ✓")}</p></section>
+      <section class="set-card"><h3>${t("Theme")}</h3>
+        <p>${t("<b>Automatic</b> follows your device's light/dark setting. The sun/moon button in the top bar switches too.")}</p>
+        <div class="set-row"><button class="btn" type="button" data-set-theme="auto">${t("Automatic")}</button><button class="btn" type="button" data-set-theme="light">${t("Light")}</button><button class="btn" type="button" data-set-theme="dark">${t("Dark")}</button></div></section>
+      <section class="set-card"><h3>${t("Text size")}</h3>
+        <p>${t("Makes the notes bigger or smaller, handy for reading on a phone.")}</p>
+        <div class="set-row"><button class="btn" type="button" data-text-step="-1" aria-label="${esc(t("Smaller text"))}">A−</button>
           <span class="ts-value" id="ts-value">100%</span>
-          <button class="btn" type="button" data-text-step="1" aria-label="Bigger text">A+</button>
-          <button class="btn" type="button" data-text-step="0">Reset</button></div>
-        <div class="prose ts-sample"><p>The <b>standard enthalpy of formation</b> of an element in its standard state is zero.</p></div></section>
-      <section class="set-card" id="set-app"><h3>App &amp; offline</h3>
+          <button class="btn" type="button" data-text-step="1" aria-label="${esc(t("Bigger text"))}">A+</button>
+          <button class="btn" type="button" data-text-step="0">${t("Reset")}</button></div>
+        <div class="prose ts-sample"><p>${t("The <b>standard enthalpy of formation</b> of an element in its standard state is zero.")}</p></div></section>
+      <section class="set-card" id="set-app"><h3>${t("App &amp; offline")}</h3>
         <p id="app-status"></p>
         <p id="app-install"></p>
-        <h4>Save everything for offline</h4>
-        <p>Every notes page is saved automatically. Notebook scans and reference PDFs are saved once you open them, or all at once here.</p>
-        <div class="set-row"><button class="btn btn-primary" type="button" id="app-save-all">Save all for offline</button>
-          <button class="btn" type="button" id="app-remove-media">Remove saved scans</button></div>
+        <h4>${t("Save everything for offline")}</h4>
+        <p>${t("Every notes page is saved automatically. Notebook scans and reference PDFs are saved once you open them, or all at once here.")}</p>
+        <div class="set-row"><button class="btn btn-primary" type="button" id="app-save-all">${t("Save all for offline")}</button>
+          <button class="btn" type="button" id="app-remove-media">${t("Remove saved scans")}</button></div>
         <progress class="app-progress" id="app-progress" max="1" value="0" hidden></progress>
         <p class="set-hint" id="app-storage"></p>
-        <h4>Clear cache and refresh</h4>
-        <p>If the app looks out of date, this deletes its saved copy and downloads everything fresh. Your name, settings, reading position and study time are kept.</p>
-        <div class="set-row"><button class="btn danger" type="button" id="app-clear">Clear cache and refresh</button></div>
+        <h4>${t("Clear cache and refresh")}</h4>
+        <p>${t("If the app looks out of date, this deletes its saved copy and downloads everything fresh. Your name, settings, reading position and study time are kept.")}</p>
+        <div class="set-row"><button class="btn danger" type="button" id="app-clear">${t("Clear cache and refresh")}</button></div>
         <p class="set-ok" id="app-ok" hidden></p>
         <p class="set-hint" id="app-version"></p></section>
-      <section class="set-card"><h3>Quote of the day</h3><p>Which kinds of quotes can be the quote of the day (and the random quotes) on the home page?</p>
+      <section class="set-card"><h3>${t("Quote of the day")}</h3><p>${t("Which kinds of quotes can be the quote of the day (and the random quotes) on the home page?")}</p>
         ${cats.map(([k, l]) => `<label class="set-check"><input type="checkbox" data-cat="${k}" ${p.quoteCats.includes(k) ? "checked" : ""}> ${l}</label>`).join("")}
-        <p class="set-hint">Add more quotes in <code>data/quotes.yml</code>.</p></section>
-      <section class="set-card"><h3>Study-time tracker</h3>
-        <p>Counts time while a wiki page is open and you're active (it pauses after 3 idle minutes or when the tab is hidden). Stored only in this browser.</p>
-        <label class="set-check"><input type="checkbox" id="set-tracker" ${p.tracker ? "checked" : ""}> Track my study time</label>
-        <div class="set-row"><button class="btn" type="button" id="set-export">Export data</button>
-          <label class="btn set-import">Import data<input type="file" accept="application/json" id="set-import" hidden></label>
-          <button class="btn danger" type="button" id="set-reset">Reset study time</button></div>
-        <p class="set-hint">Export and Import also carry your bookmarks, recently viewed pages, focus log and custom formula sheets.</p>
+        <p class="set-hint">${t("Add more quotes in {file}.", { file: "<code>data/quotes.yml</code>" })}</p></section>
+      <section class="set-card"><h3>${t("Study-time tracker")}</h3>
+        <p>${t("Counts time while a wiki page is open and you're active (it pauses after 3 idle minutes or when the tab is hidden). Stored only in this browser.")}</p>
+        <label class="set-check"><input type="checkbox" id="set-tracker" ${p.tracker ? "checked" : ""}> ${t("Track my study time")}</label>
+        <div class="set-row"><button class="btn" type="button" id="set-export">${t("Export data")}</button>
+          <label class="btn set-import">${t("Import data")}<input type="file" accept="application/json" id="set-import" hidden></label>
+          <button class="btn danger" type="button" id="set-reset">${t("Reset study time")}</button></div>
+        <p class="set-hint">${t("Export and Import also carry your bookmarks, recently viewed pages, focus log, custom formula sheets and language.")}</p>
         <p class="set-ok" id="set-study-ok" hidden></p></section>`;
     applyTheme(themePref());
-    $("#set-name").onsubmit = (e) => { e.preventDefault(); store.set("name", $("#set-name-input").value.trim()); store.set("namePromptDismissed", true); flash("#set-name-ok", "Saved ✓"); };
-    $("#set-name-clear").onclick = () => { store.del("name"); store.del("namePromptDismissed"); $("#set-name-input").value = ""; flash("#set-name-ok", "Cleared"); };
+    $("#set-lang-select").onchange = (e) => {
+      const v = e.target.value;
+      store.set("lang", v);
+      if (!goToLanguage(v === "auto" ? systemLang() : v)) flash("#set-lang-ok", t("Saved ✓"));
+    };
+    $("#set-name").onsubmit = (e) => { e.preventDefault(); store.set("name", $("#set-name-input").value.trim()); store.set("namePromptDismissed", true); flash("#set-name-ok", t("Saved ✓")); };
+    $("#set-name-clear").onclick = () => { store.del("name"); store.del("namePromptDismissed"); $("#set-name-input").value = ""; flash("#set-name-ok", t("Cleared")); };
     $$("[data-cat]", root).forEach((c) => { c.onchange = () => {
       const sel = $$("[data-cat]", root).filter((x) => x.checked).map((x) => x.dataset.cat);
       store.set("prefs", Object.assign(prefs(), { quoteCats: sel.length ? sel : ["quote"] }));
@@ -2136,21 +2192,21 @@
     $("#app-save-all").onclick = saveAllMedia;
     $("#app-remove-media").onclick = async () => {
       try { await caches.delete(MEDIA_CACHE); } catch (e) { /* ignore */ }
-      flash("#app-ok", "Saved scans removed."); refreshAppCard();
+      flash("#app-ok", t("Saved scans removed.")); refreshAppCard();
     };
     $("#app-clear").onclick = clearAndRefresh;
     refreshAppCard();
     window.addEventListener("apchem-sw", refreshAppCard);
     window.addEventListener("apchem-install", refreshAppCard);
     $("#set-export").onclick = () => {
-      const blob = new Blob([JSON.stringify({ study: studyData(), prefs: prefs(), name: getName(), bookmarks: bookmarks(), recent: listOf("recent"), focusDays: focusDays(), sheets: store.get("sheets", null) }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ study: studyData(), prefs: prefs(), name: getName(), bookmarks: bookmarks(), recent: listOf("recent"), focusDays: focusDays(), sheets: store.get("sheets", null), lang: store.get("lang", null) }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `apchem-study-${dayKey()}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
     $("#set-import").onchange = (e) => {
       const f = e.target.files[0]; if (!f) return;
-      f.text().then((t) => {
-        const d = JSON.parse(t);
+      f.text().then((txt) => {
+        const d = JSON.parse(txt);
         if (d.study && d.study.days) {
           const cur = studyData();
           Object.entries(d.study.days).forEach(([k, v]) => { cur.days[k] = Math.max(cur.days[k] || 0, +v || 0); });
@@ -2170,10 +2226,11 @@
           const add = d.sheets.list.filter((s) => s && s.id && !have.has(s.id) && Array.isArray(s.items));
           if (add.length) store.set("sheets", { active: mine.active || add[0].id, list: list.filter((s) => s && (s.items || []).length).concat(add) });
         }
-        flash("#set-study-ok", "Imported ✓");
-      }).catch(() => flash("#set-study-ok", "That file couldn't be read."));
+        if (["auto", "en", "zh"].includes(d.lang) && store.get("lang", null) === null) store.set("lang", d.lang);   // takes effect on the next page
+        flash("#set-study-ok", t("Imported ✓"));
+      }).catch(() => flash("#set-study-ok", t("That file couldn't be read.")));
     };
-    $("#set-reset").onclick = () => { if (confirm("Reset all tracked study time in this browser? This can't be undone.")) { store.del("study"); flash("#set-study-ok", "Study time reset."); } };
+    $("#set-reset").onclick = () => { if (confirm(t("Reset all tracked study time in this browser? This can't be undone."))) { store.del("study"); flash("#set-study-ok", t("Study time reset.")); } };
   }
 
   // ── 3D molecule (home hero): ammonia, glossy spheres, drag to spin ───────
@@ -2303,6 +2360,7 @@
     initGlossaryFilter();
     initTabbar();
     initToolbar();
+    initLanguage();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   window.__apchemRefreshHome = initHome; // handy for testing

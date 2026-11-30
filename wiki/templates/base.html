@@ -2,17 +2,23 @@
     Everything the page needs is local (assets/vendor/), so it also works offline as an app. -#}
 <!doctype html>
 {#- data-own-tool: this page IS that tool, so its toolbar button and panel stay hidden here -#}
-<html lang="en"{% if page is defined and page.url == 'focus/' %} data-own-tool="focus"{% elif page is defined and page.url == 'molar-mass/' %} data-own-tool="molar"{% endif %}>
+<html lang="{{ html_lang }}" data-lang="{{ lang }}"{% if page is defined and page.url.endswith('focus/') and page.src == 'focus.md' %} data-own-tool="focus"{% elif page is defined and page.src == 'molar-mass.md' %} data-own-tool="molar"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ page.title }} · {{ config.site_name }}{% endblock %}</title>
   <meta name="description" content="{{ description or config.site_description }}">
-  <link rel="icon" href="{% block root %}{{ rel('') }}{% endblock %}assets/img/flask.svg" type="image/svg+xml">
-  <link rel="icon" href="{{ self.root() }}assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  {#- root: this language's home page (zh/ for Chinese); aroot: the site root, where the assets are -#}
+  {%- set root_url %}{% block root %}{{ rel('') }}{% endblock %}{% endset %}
+  <link rel="icon" href="{{ aroot }}assets/img/flask.svg" type="image/svg+xml">
+  <link rel="icon" href="{{ aroot }}assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  {#- the same page in the other language(s); the script below picks one before anything is drawn #}
+  {% for a in alternates if not no_redirect %}
+  <link rel="alternate" hreflang="{{ a.html_lang }}" href="{{ a.href }}" data-lang="{{ a.lang }}">
+  {% endfor %}
   {#- installable app: manifest + iPhone Home Screen settings #}
-  <link rel="manifest" href="{{ self.root() }}manifest.webmanifest">
-  <link rel="apple-touch-icon" href="{{ self.root() }}assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="{{ aroot }}manifest.webmanifest">
+  <link rel="apple-touch-icon" href="{{ aroot }}assets/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ config.short_name or config.site_name }}">
@@ -23,6 +29,16 @@
     /* before paint (no flash): theme (auto | light | dark) and text size */
     (function () {
       var d = document.documentElement, pref = "auto", scale = 1;
+      /* language: the saved choice (Settings / footer), or else the computer's language */
+      try {
+        var lang = JSON.parse(localStorage.getItem("apchem.lang") || "null");
+        if (lang !== "en" && lang !== "zh") {
+          var sys = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase();
+          lang = sys.indexOf("zh") === 0 ? "zh" : "en";
+        }
+        var alt = document.querySelector('link[rel="alternate"][data-lang="' + lang + '"]');
+        if (lang !== d.getAttribute("data-lang") && alt) { location.replace(alt.href + location.search + location.hash); return; }
+      } catch (e) {}
       try { pref = JSON.parse(localStorage.getItem("apchem.theme")) || "auto"; } catch (e) {}
       try { scale = Number(JSON.parse(localStorage.getItem("apchem.textScale"))) || 1; } catch (e) {}
       var dark = pref === "dark" || (pref === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -37,41 +53,41 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="{{ self.root() }}{{ v('assets/vendor/fonts/fonts.css') }}">
-  <link rel="stylesheet" href="{{ self.root() }}{{ v('assets/vendor/katex/katex.min.css') }}">
-  <link rel="stylesheet" href="{{ self.root() }}{{ v('assets/css/wiki.css') }}">
+  <link rel="stylesheet" href="{{ aroot }}{{ v('assets/vendor/fonts/fonts.css') }}">
+  <link rel="stylesheet" href="{{ aroot }}{{ v('assets/vendor/katex/katex.min.css') }}">
+  <link rel="stylesheet" href="{{ aroot }}{{ v('assets/css/wiki.css') }}">
   <script id="wiki-data" type="application/json">{{ public_json }}</script>
-  <meta name="wiki-root" content="{{ self.root() }}">
+  <meta name="wiki-root" content="{{ aroot }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
-  <a class="skip-link" href="#content">Skip to content</a>
+  <a class="skip-link" href="#content">{{ t("Skip to content") }}</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <button type="button" class="icon-btn nav-toggle" aria-label="Open navigation" aria-controls="site-nav" aria-expanded="false">{{ icon('menu') }}</button>
-      <button type="button" class="icon-btn app-back" aria-label="Back" title="Back" hidden>{{ icon('arrow-left') }}</button>
-      <a class="brand" href="{{ self.root() }}">
-        <img src="{{ self.root() }}assets/img/flask.svg" alt="" width="26" height="26">
+      <button type="button" class="icon-btn nav-toggle" aria-label="{{ t("Open navigation") }}" aria-controls="site-nav" aria-expanded="false">{{ icon('menu') }}</button>
+      <button type="button" class="icon-btn app-back" aria-label="{{ t("Back") }}" title="{{ t("Back") }}" hidden>{{ icon('arrow-left') }}</button>
+      <a class="brand" href="{{ root_url }}">
+        <img src="{{ aroot }}assets/img/flask.svg" alt="" width="26" height="26">
         <span>{{ config.site_name }}</span>
       </a>
-      <button type="button" class="search-trigger" data-open-search aria-label="Search the wiki">
-        {{ icon('magnify') }}<span>Search notes…</span><kbd>/</kbd>
+      <button type="button" class="search-trigger" data-open-search aria-label="{{ t("Search the wiki") }}">
+        {{ icon('magnify') }}<span>{{ t("Search notes…") }}</span><kbd>/</kbd>
       </button>
       <div class="top-actions">
-        <a class="focus-pill" href="{{ self.root() }}focus/" title="Focus timer" hidden>{{ icon('timer-outline') }}<span class="fp-label"></span><span class="fp-time">25:00</span></a>
-        <span class="offline-pill" role="status" title="You're offline. Saved pages still work." hidden>{{ icon('cloud-off-outline') }}<span>Offline</span></span>
-        <button type="button" class="icon-btn tool-btn" data-tool-btn="focus" aria-controls="tb-panel" aria-expanded="false" title="Focus Timer" aria-label="Focus Timer">{{ icon('timer-outline') }}</button>
-        <button type="button" class="icon-btn tool-btn" data-tool-btn="molar" aria-controls="tb-panel" aria-expanded="false" title="Molar Mass Calculator" aria-label="Molar Mass Calculator">{{ icon('calculator') }}</button>
-        <button type="button" class="icon-btn tool-btn" data-tool-btn="saved" aria-controls="tb-panel" aria-expanded="false" title="Bookmarks" aria-label="Bookmarks">{{ icon('bookmark-outline') }}</button>
-        <button type="button" class="icon-btn theme-toggle" title="Theme: automatic" aria-label="Change theme">
+        <a class="focus-pill" href="{{ root_url }}focus/" title="{{ t("Focus timer") }}" hidden>{{ icon('timer-outline') }}<span class="fp-label"></span><span class="fp-time">25:00</span></a>
+        <span class="offline-pill" role="status" title="{{ t("You're offline. Saved pages still work.") }}" hidden>{{ icon('cloud-off-outline') }}<span>{{ t("Offline") }}</span></span>
+        <button type="button" class="icon-btn tool-btn" data-tool-btn="focus" aria-controls="tb-panel" aria-expanded="false" title="{{ t("Focus Timer") }}" aria-label="{{ t("Focus Timer") }}">{{ icon('timer-outline') }}</button>
+        <button type="button" class="icon-btn tool-btn" data-tool-btn="molar" aria-controls="tb-panel" aria-expanded="false" title="{{ t("Molar Mass Calculator") }}" aria-label="{{ t("Molar Mass Calculator") }}">{{ icon('calculator') }}</button>
+        <button type="button" class="icon-btn tool-btn" data-tool-btn="saved" aria-controls="tb-panel" aria-expanded="false" title="{{ t("Bookmarks") }}" aria-label="{{ t("Bookmarks") }}">{{ icon('bookmark-outline') }}</button>
+        <button type="button" class="icon-btn theme-toggle" title="{{ t("Theme: automatic") }}" aria-label="{{ t("Change theme") }}">
           <span class="ti ti-auto">{{ icon('brightness-auto') }}</span><span class="ti ti-light">{{ icon('weather-sunny') }}</span><span class="ti ti-dark">{{ icon('weather-night') }}</span>
         </button>
-        <a class="icon-btn" href="{{ self.root() }}settings/" title="Settings" aria-label="Settings">{{ icon('cog-outline') }}</a>
+        <a class="icon-btn" href="{{ root_url }}settings/" title="{{ t("Settings") }}" aria-label="{{ t("Settings") }}">{{ icon('cog-outline') }}</a>
       </div>
     </div>
   </header>
 
   <div class="layout{% block layout_class %}{% endblock %}">
-    <nav class="site-nav" id="site-nav" aria-label="Wiki navigation">
+    <nav class="site-nav" id="site-nav" aria-label="{{ t("Wiki navigation") }}">
       <div class="site-nav-inner">{{ nav_html }}</div>
     </nav>
     <div class="nav-scrim" data-close-nav hidden></div>
@@ -83,9 +99,9 @@
   <aside class="tb-panel" id="tb-panel" aria-labelledby="tb-title">
     <header class="tb-head">
       <h2 class="tb-title" id="tb-title"></h2>
-      <button type="button" class="icon-btn tb-save" aria-pressed="false" title="Save this page" aria-label="Save this page" hidden><span class="bm-off">{{ icon('bookmark-outline') }}</span><span class="bm-on">{{ icon('bookmark') }}</span></button>
-      <a class="icon-btn tb-full" href="{{ self.root() }}" title="Open full page" aria-label="Open full page">{{ icon('arrow-top-right') }}</a>
-      <button type="button" class="icon-btn tb-collapse" title="Collapse panel" aria-label="Collapse panel">{{ icon('chevron-right') }}</button>
+      <button type="button" class="icon-btn tb-save" aria-pressed="false" title="{{ t("Save this page") }}" aria-label="{{ t("Save this page") }}" hidden><span class="bm-off">{{ icon('bookmark-outline') }}</span><span class="bm-on">{{ icon('bookmark') }}</span></button>
+      <a class="icon-btn tb-full" href="{{ root_url }}" title="{{ t("Open full page") }}" aria-label="{{ t("Open full page") }}">{{ icon('arrow-top-right') }}</a>
+      <button type="button" class="icon-btn tb-collapse" title="{{ t("Collapse panel") }}" aria-label="{{ t("Collapse panel") }}">{{ icon('chevron-right') }}</button>
     </header>
     <div class="tb-body">
       <div class="tb-tool focus" id="tb-focus"></div>
@@ -93,13 +109,13 @@
       <div class="tb-tool" id="tb-saved"></div>
       {#- this page's Contents: wiki.js copies the list here, and the Contents column hides while the panel is open -#}
       <section class="tb-contents" hidden>
-        <h3 class="tb-sec-title">Contents</h3>
+        <h3 class="tb-sec-title">{{ t("Contents") }}</h3>
         <div class="tb-contents-body"></div>
       </section>
     </div>
     {#- stays at the bottom of the panel while the tool scrolls above it -#}
     <section class="tb-recent" hidden>
-      <h3 class="tb-sec-title">Recently viewed</h3>
+      <h3 class="tb-sec-title">{{ t("Recently viewed") }}</h3>
       <div class="tb-recent-body"></div>
     </section>
   </aside>
@@ -107,24 +123,26 @@
   <footer class="site-footer">
     <div class="site-footer-inner">
       <span>{{ config.copyright }}</span>
-      <span class="sf-links"><a href="{{ self.root() }}">Home</a> · <a href="{{ self.root() }}formulas/">Formulas</a> · <a href="{{ self.root() }}scans/">Notebook scans</a> · <a href="{{ self.root() }}contributing/">Editing the wiki</a></span>
+      <span class="sf-links"><a href="{{ root_url }}">{{ t("Home") }}</a> · <a href="{{ root_url }}formulas/">{{ t("Formulas") }}</a> · <a href="{{ root_url }}scans/">{{ t("Notebook scans") }}</a> · <a href="{{ root_url }}contributing/">{{ t("Editing the wiki") }}</a></span>
+      {#- language switcher: a click remembers the choice (wiki.js → initLanguage) #}
+      <span class="lang-switch" role="group" aria-label="Language · 语言">{{ icon('translate') }}{% for a in alternates %}{% if not loop.first %}<span aria-hidden="true">·</span>{% endif %}<a href="{{ a.href }}" hreflang="{{ a.html_lang }}" lang="{{ a.html_lang }}" data-set-lang="{{ a.lang }}"{% if a.current %} aria-current="true"{% endif %}>{{ a.label }}</a>{% endfor %}</span>
     </div>
   </footer>
 
   {#- bottom tabs: only shown in the Home Screen app on a phone/tablet (CSS: html.standalone).
       Last thing in <body> because it is position: sticky (bottom: 0), not fixed — see wiki.css. #}
-  <nav class="tabbar" aria-label="App tabs">
-    <a class="tab" data-tab="home" href="{{ self.root() }}">{{ icon('home-outline') }}<span>Home</span></a>
-    <button type="button" class="tab nav-toggle-tab" data-tab="notes" aria-controls="site-nav">{{ icon('book-open-page-variant-outline') }}<span>Notes</span></button>
-    <button type="button" class="tab" data-tab="search" data-open-search>{{ icon('magnify') }}<span>Search</span></button>
-    <a class="tab" data-tab="formulas" href="{{ self.root() }}formulas/">{{ icon('function-variant') }}<span>Formulas</span></a>
-    <a class="tab" data-tab="saved" href="{{ self.root() }}saved/">{{ icon('bookmark-outline') }}<span>Saved</span></a>
+  <nav class="tabbar" aria-label="{{ t("App tabs") }}">
+    <a class="tab" data-tab="home" href="{{ root_url }}">{{ icon('home-outline') }}<span>{{ t("Home") }}</span></a>
+    <button type="button" class="tab nav-toggle-tab" data-tab="notes" aria-controls="site-nav">{{ icon('book-open-page-variant-outline') }}<span>{{ t("Notes") }}</span></button>
+    <button type="button" class="tab" data-tab="search" data-open-search>{{ icon('magnify') }}<span>{{ t("Search") }}</span></button>
+    <a class="tab" data-tab="formulas" href="{{ root_url }}formulas/">{{ icon('function-variant') }}<span>{{ t("Formulas") }}</span></a>
+    <a class="tab" data-tab="saved" href="{{ root_url }}saved/">{{ icon('bookmark-outline') }}<span>{{ t("Saved") }}</span></a>
   </nav>
 
-  <script defer src="{{ self.root() }}{{ v('assets/vendor/katex/katex.min.js') }}"></script>
-  <script defer src="{{ self.root() }}{{ v('assets/vendor/katex/contrib/mhchem.min.js') }}"></script>
-  <script defer src="{{ self.root() }}{{ v('assets/vendor/katex/contrib/auto-render.min.js') }}"></script>
-  <script defer src="{{ self.root() }}{{ v('assets/js/wiki.js') }}"></script>
+  <script defer src="{{ aroot }}{{ v('assets/vendor/katex/katex.min.js') }}"></script>
+  <script defer src="{{ aroot }}{{ v('assets/vendor/katex/contrib/mhchem.min.js') }}"></script>
+  <script defer src="{{ aroot }}{{ v('assets/vendor/katex/contrib/auto-render.min.js') }}"></script>
+  <script defer src="{{ aroot }}{{ v('assets/js/wiki.js') }}"></script>
   {% if has_mermaid %}
   <script type="module">
     import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";

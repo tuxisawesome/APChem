@@ -5,29 +5,29 @@
 {% block main %}
 <article class="article">
   {% if crumbs %}
-  <nav class="crumbs" aria-label="Breadcrumbs">
-    {% for t, u in crumbs %}{% if not loop.first %}<span class="crumb-sep" aria-hidden="true">›</span>{% endif %}{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}<span>{{ t }}</span>{% endif %}{% endfor %}
+  <nav class="crumbs" aria-label="{{ t("Breadcrumbs") }}">
+    {% for ct, u in crumbs %}{% if not loop.first %}<span class="crumb-sep" aria-hidden="true">›</span>{% endif %}{% if u %}<a href="{{ u }}">{{ ct }}</a>{% else %}<span>{{ ct }}</span>{% endif %}{% endfor %}
   </nav>
   {% endif %}
 
   <header class="article-head">
     <div class="ah-title">
       <h1>{{ page.title }}</h1>
-      <button type="button" class="icon-btn bookmark-btn" aria-label="Save this page" aria-pressed="false" title="Save this page" hidden><span class="bm-off">{{ icon('bookmark-outline') }}</span><span class="bm-on">{{ icon('bookmark') }}</span></button>
-      <button type="button" class="icon-btn share-btn" aria-label="Share this page" title="Share" hidden>{{ icon('export-variant') }}</button>
+      <button type="button" class="icon-btn bookmark-btn" aria-label="{{ t("Save this page") }}" aria-pressed="false" title="{{ t("Save this page") }}" hidden><span class="bm-off">{{ icon('bookmark-outline') }}</span><span class="bm-on">{{ icon('bookmark') }}</span></button>
+      <button type="button" class="icon-btn share-btn" aria-label="{{ t("Share this page") }}" title="{{ t("Share") }}" hidden>{{ icon('export-variant') }}</button>
     </div>
     {% if description %}<p class="lede">{{ description }}</p>{% endif %}
   </header>
 
   {% if infobox %}
-  <aside class="infobox" aria-label="About this page">
+  <aside class="infobox" aria-label="{{ t("About this page") }}">
     <div class="ib-head">{% if infobox.title_url %}<a href="{{ infobox.title_url }}">{{ infobox.title }}</a>{% else %}{{ infobox.title }}{% endif %}</div>
     {% if infobox.chips %}
     <div class="ib-row ib-sources">
-      <div class="ib-label">From the notes</div>
+      <div class="ib-label">{{ t("From the notes") }}</div>
       <div class="ib-value">
         {% for c in infobox.chips %}
-        <button type="button" class="source-chip" data-nb="{{ c.nb }}" data-pages="{{ c.pages }}" data-base="{{ c.base }}" data-title="{{ c.title }}" title="View the original pages">{{ icon('notebook-outline') }}<span>{{ c.label }}</span></button>
+        <button type="button" class="source-chip" data-nb="{{ c.nb }}" data-pages="{{ c.pages }}" data-base="{{ c.base }}" data-title="{{ c.title }}" title="{{ t("View the original pages") }}">{{ icon('notebook-outline') }}<span>{{ c.label }}</span></button>
         {% endfor %}
       </div>
     </div>
@@ -36,46 +36,46 @@
     <div class="ib-row"><div class="ib-label">{{ k }}</div><div class="ib-value">{{ v }}</div></div>
     {% endfor %}
     {% if infobox.tags %}
-    <div class="ib-row"><div class="ib-label">Topics</div><div class="ib-value ib-tags">{% for t, u in infobox.tags %}<a class="tag-chip" href="{{ u }}">{{ t }}</a>{% endfor %}</div></div>
+    <div class="ib-row"><div class="ib-label">{{ t("Topics") }}</div><div class="ib-value ib-tags">{% for tt, u in infobox.tags %}<a class="tag-chip" href="{{ u }}">{{ tt }}</a>{% endfor %}</div></div>
     {% endif %}
   </aside>
   {% endif %}
 
   <div class="prose">
-    {% if toc_html %}<details class="toc-mobile"><summary>Contents</summary>{{ toc_html }}</details>{% endif %}
+    {% if toc_html %}<details class="toc-mobile"><summary>{{ t("Contents") }}</summary>{{ toc_html }}</details>{% endif %}
     {{ content }}
   </div>
 
   <footer class="article-foot">
     {% if related %}
     <section class="af-block">
-      <h2 class="af-title">{{ icon('folder-outline') }} More in this section</h2>
+      <h2 class="af-title">{{ icon('folder-outline') }} {{ t("More in this section") }}</h2>
       <ul class="af-related">
-        {% for t, u, d in related %}<li><a class="wiki-link" href="{{ u }}">{{ t }}</a>{% if d %}<span>{{ d }}</span>{% endif %}</li>{% endfor %}
+        {% for rt, u, d in related %}<li><a class="wiki-link" href="{{ u }}">{{ rt }}</a>{% if d %}<span>{{ d }}</span>{% endif %}</li>{% endfor %}
       </ul>
     </section>
     {% endif %}
     {% if backlinks %}
     <section class="af-block">
-      <h2 class="af-title">{{ icon('link-variant') }} What links here</h2>
-      <p class="af-backlinks">{% for t, u in backlinks %}<a class="wiki-link" href="{{ u }}">{{ t }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      <h2 class="af-title">{{ icon('link-variant') }} {{ t("What links here") }}</h2>
+      <p class="af-backlinks">{% for bt, u in backlinks %}<a class="wiki-link" href="{{ u }}">{{ bt }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
     </section>
     {% endif %}
     {% if prev or next %}
-    <nav class="prevnext" aria-label="Previous and next page">
-      {% if prev %}<a class="pn pn-prev" href="{{ prev[1] }}"><small>{{ icon('arrow-left') }} Previous</small><span>{{ prev[0] }}</span></a>{% else %}<span></span>{% endif %}
-      {% if next %}<a class="pn pn-next" href="{{ next[1] }}"><small>Next {{ icon('arrow-right') }}</small><span>{{ next[0] }}</span></a>{% endif %}
+    <nav class="prevnext" aria-label="{{ t("Previous and next page") }}">
+      {% if prev %}<a class="pn pn-prev" href="{{ prev[1] }}"><small>{{ icon('arrow-left') }} {{ t("Previous") }}</small><span>{{ prev[0] }}</span></a>{% else %}<span></span>{% endif %}
+      {% if next %}<a class="pn pn-next" href="{{ next[1] }}"><small>{{ t("Next") }} {{ icon('arrow-right') }}</small><span>{{ next[0] }}</span></a>{% endif %}
     </nav>
     {% endif %}
-    {% if page.updated %}<p class="af-updated">Last edited {{ page.updated|nice_date }}</p>{% endif %}
+    {% if page.updated %}<p class="af-updated">{{ t("Last edited {date}", date=page.updated|nice_date) }}</p>{% endif %}
   </footer>
 </article>
 {% endblock %}
 {% block aside %}
 {% if toc_html %}
-<aside class="toc" aria-label="Contents">
+<aside class="toc" aria-label="{{ t("Contents") }}">
   <div class="toc-inner">
-    <p class="toc-title">Contents</p>
+    <p class="toc-title">{{ t("Contents") }}</p>
     <a class="toc-top" href="#">{{ page.title }}</a>
     {{ toc_html }}
   </div>

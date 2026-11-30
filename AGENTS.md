@@ -18,7 +18,11 @@ This file tells AI assistants (and humans) everything needed to edit it safely.
 5. **Always run `.venv/bin/python -m wiki build --strict` before finishing.** It fails on: missing
    front matter, bad notebook page references, broken links/anchors, diagram errors, pages missing
    formula boxes, pages missing from the nav.
-6. Commit/push only when asked.
+6. **Every page is also in Simplified Chinese** (`i18n/zh/`, served at `zh/`). Any change to an English
+   page, snippet, `data/` file or interface string must update the Chinese copy **in the same change**
+   (see "Translations" below). The strict build fails when a translation is missing, out of date, or
+   has lost anything (math, numbers, boxes, list items, table rows, links…).
+7. Commit/push only when asked.
 
 ## Quick start
 
@@ -48,6 +52,8 @@ Deploys happen automatically on push to `main` (`.github/workflows/deploy.yml`).
 | `data/elements.yml` | Elements + atomic masses from the AP periodic table (Molar Mass Calculator) |
 | `data/notebooks.yml` | Scanned notebooks (written by `tools/add_notebook.py`) |
 | `snippets/` | Shared Markdown included in several pages |
+| `i18n/zh/` | Simplified Chinese copy: `docs/` (every page), `snippets/`, `data/`, `site.yml` (site name, nav group names), `ui.yml` (interface strings) |
+| `wiki/i18n.py`, `tools/i18n.py` | Translation checks (`source_hash`, structure) and the `status / scaffold / diff / check / stamp` tool |
 | `wiki/core.py` | The generator: pages, nav, Markdown, links, validation, stats, search index |
 | `wiki/markers.py` | `<!-- wiki:… -->` markers (formulas, quotes, units, scans, tags…) |
 | `wiki/templating.py`, `wiki/templates/` | Page layout (Jinja): `base.html`, `page.html` (article), `home.html`, `404.html` |
@@ -66,6 +72,8 @@ Deploys happen automatically on push to `main` (`.github/workflows/deploy.yml`).
    `sources` (`{nb: "10-3", pages: "4-6"}`), `dates`, optional `tags`.
 3. Write the notes following the conventions below. Put formulas in `!!! formula` boxes.
 4. Add the page to `nav:` in `site.yml` under its unit.
+4b. Translate it: `.venv/bin/python tools/i18n.py scaffold docs/units/NN-slug/new-topic.md`, then translate
+   `i18n/zh/docs/units/NN-slug/new-topic.md` in place (rules in "Translations").
 5. Add the day's objectives/homework/assessments to `docs/class-log.md` and any teacher quotes to
    `data/quotes.yml`.
 6. `.venv/bin/python -m wiki build --strict`.
@@ -102,6 +110,32 @@ Edit the YAML file in `data/` — the formats are described at the top of each f
 ### Add a unit page or change dates
 Units and sections come from `data/schedule.yml`; unit index pages just contain markers
 (see `tools/templates/unit.md`).
+
+## Translations (Simplified Chinese)
+
+The site is bilingual: English at the root, Simplified Chinese at `zh/`. The browser picks the
+computer's language unless the visitor chose one (footer switcher or Settings → Language,
+localStorage `apchem.lang`: `auto` | `en` | `zh`; the redirect happens in the before-paint script in
+`base.html` using the `<link rel="alternate" data-lang>` tags). Human guide:
+`docs/contributing/translation.md`.
+
+- **Sources:** `i18n/zh/docs/<same path>.md` for each page, `i18n/zh/snippets/<name>.md`,
+  `i18n/zh/data/{schedule,greetings,resources,notebooks,elements}.yml` (full translated copies, same
+  structure; ids, dates and numbers must stay equal), `i18n/zh/site.yml` (`nav_titles` for nav groups),
+  `i18n/zh/ui.yml` (every `t("…")` string from `wiki/templates/`, `wiki/markers.py`, `wiki/templating.py`,
+  `docs/assets/js/wiki.js`, plus every front-matter tag). Teacher quotes (`data/quotes.yml`) stay English.
+- **In sync:** each translation stores `source_hash` (front matter; snippets: first-line
+  `<!-- source_hash: … -->`; data: top-level key) of the English file. After editing English:
+  `tools/i18n.py diff <english file>` → update the Chinese → `tools/i18n.py stamp <english file>`.
+  `tools/i18n.py status` lists everything missing/stale; `tools/i18n.py check <file>` compares
+  structure. New interface text: write it as `t("…")` (JS/templates) or `site.t("…")` (Python) and add
+  it to `ui.yml`; new tags need an entry too.
+- **Rules:** translate meaning, never drop anything; key terms as 中文 (English) the first time in a
+  section and in every definition-list term; never change math/`\ce{}`/numbers/units/links/attributes
+  /markers (only words in `\text{}` or on `\ce` arrows); headings keep `{#english-id}`; translate
+  `title`/`description` but keep `tags`, `unit`, `sources`, `dates`; `!!! teacher` quotes stay English.
+- `tools/add_notebook.py` changes `data/notebooks.yml`, so update `i18n/zh/data/notebooks.yml`
+  (page count) and stamp it.
 
 ## Wiki formatting (readability)
 

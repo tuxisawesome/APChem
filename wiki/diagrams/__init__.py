@@ -29,14 +29,16 @@ KINDS = {
 }
 
 
-def render_block(kind: str, source: str) -> str:
-    """Render one fenced diagram block. Raises DiagramError with a helpful message."""
+def render_block(kind: str, source: str, t=None) -> str:
+    """Render one fenced diagram block. Raises DiagramError with a helpful message.
+    t: translates the built-in default labels ("Reaction", "Acidic"…) for a translated page."""
     try:
         data = yaml.safe_load(source) or {}
     except yaml.YAMLError as e:
         raise DiagramError(f"{kind}: YAML error — {e}") from None
     try:
-        return KINDS[kind](data)
+        tr = t or (lambda s: s)
+        return KINDS[kind](data, t=tr, tr=tr)
     except DiagramError:
         raise
     except Exception as e:  # turn unexpected crashes into readable errors

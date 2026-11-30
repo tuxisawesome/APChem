@@ -18,7 +18,7 @@ from . import graph
 from ._svg import DiagramError, as_list, num
 
 
-def render(data: dict, **kw) -> str:
+def render(data: dict, tr=lambda s: s, **kw) -> str:
     if not isinstance(data, dict) or "reactants" not in data or "products" not in data:
         raise DiagramError("energy: needs `reactants` and `products` (each with E and label)")
     R = data["reactants"] if isinstance(data["reactants"], dict) else {"E": data["reactants"]}
@@ -56,8 +56,8 @@ def render(data: dict, **kw) -> str:
     hi = max(r, p, t) + span * 0.35
     g = {
         "size": data.get("size", [320, 210]),
-        "x": {"label": data.get("x_label", "Reaction progress"), "min": 0, "max": 10},
-        "y": {"label": data.get("y_label", "Potential energy"), "min": lo, "max": hi},
+        "x": {"label": data.get("x_label", tr("Reaction progress")), "min": 0, "max": 10},
+        "y": {"label": data.get("y_label", tr("Potential energy")), "min": lo, "max": hi},
         "axes": "arrows",
         "curves": curves,
         "annotations": anns,

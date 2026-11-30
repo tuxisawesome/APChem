@@ -14,15 +14,17 @@ from .util import ROOT
 
 
 def build(args) -> int:
-    from .core import Site
+    from .core import build_all
     t = time.time()
-    site = Site(ROOT, out=Path(args.dir).resolve() if args.dir else None, dev=args.dev)
-    n = site.build()
-    for w in site.warnings:
+    sites = build_all(ROOT, out=Path(args.dir).resolve() if args.dir else None, dev=args.dev)
+    site = sites[0]
+    warnings = [w for s in sites for w in s.warnings]
+    for w in warnings:
         print(f"WARNING  {w}", file=sys.stderr)
-    print(f"Built {n} pages into {site.out.relative_to(ROOT) if site.out.is_relative_to(ROOT) else site.out} "
-          f"in {time.time() - t:.1f}s" + (f" with {len(site.warnings)} warning(s)" if site.warnings else ""))
-    if args.strict and site.warnings:
+    counts = " + ".join(f"{len(s.pages)} {s.lang}" for s in sites)
+    print(f"Built {counts} pages into {site.out.relative_to(ROOT) if site.out.is_relative_to(ROOT) else site.out} "
+          f"in {time.time() - t:.1f}s" + (f" with {len(warnings)} warning(s)" if warnings else ""))
+    if args.strict and warnings:
         print("Strict mode: failing because of the warnings above.", file=sys.stderr)
         return 1
     return 0

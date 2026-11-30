@@ -38,8 +38,8 @@ def parse_pages(spec) -> list[int]:
     return out
 
 
-def fmt_pages(pages: list[int]) -> str:
-    """[1,2,3,7] → 'pp. 1–3, 7'"""
+def fmt_pages(pages: list[int], lang: str = "en") -> str:
+    """[1,2,3,7] → 'pp. 1–3, 7' (Chinese: '第 1–3、7 页')"""
     if not pages:
         return ""
     pages = sorted(set(pages))
@@ -51,6 +51,8 @@ def fmt_pages(pages: list[int]) -> str:
         runs.append(f"{start}" if start == prev else f"{start}–{prev}")
         if p is not None:
             start = prev = p
+    if lang == "zh":
+        return f"第 {'、'.join(runs)} 页"
     return f"{'p.' if len(pages) == 1 else 'pp.'} {', '.join(runs)}"
 
 
@@ -66,9 +68,17 @@ def parse_date(s):
         return None
 
 
-def nice_date(iso) -> str:
+ZH_WEEKDAYS = "一二三四五六日"
+
+
+def nice_date(iso, lang: str = "en") -> str:
+    """'Sat Nov 28' (English) or '11月28日 周六' (Chinese)."""
     d = parse_date(iso)
-    return f"{d:%a} {d:%b} {d.day}" if d else str(iso)
+    if not d:
+        return str(iso)
+    if lang == "zh":
+        return f"{d.month}月{d.day}日 周{ZH_WEEKDAYS[d.weekday()]}"
+    return f"{d:%a} {d:%b} {d.day}"
 
 
 def relurl(from_url: str, to_url: str) -> str:

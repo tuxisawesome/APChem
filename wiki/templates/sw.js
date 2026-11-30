@@ -91,8 +91,11 @@ async function page(req) {
     const hit = await saved();
     if (hit) return hit;
     // go to the offline page by its own address, so its links and styles resolve correctly
+    // (the Chinese pages under zh/ have their own offline page)
+    const zh = abs("zh/"), offline = req.url.startsWith(zh) ? abs("zh/offline/") : OFFLINE_PAGE;
+    if (await caches.match(offline)) return Response.redirect(offline, 302);
     if (await caches.match(OFFLINE_PAGE)) return Response.redirect(OFFLINE_PAGE, 302);
-    return new Response("You're offline.", { status: 503, headers: { "Content-Type": "text/plain" } });
+    return new Response("You're offline. 你目前处于离线状态。", { status: 503, headers: { "Content-Type": "text/plain" } });
   }
 }
 

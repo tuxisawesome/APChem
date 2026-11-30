@@ -1,15 +1,17 @@
+{#- One 404 page for every language (GitHub Pages serves it from any depth): English and Chinese. -#}
 {% extends "base.html" %}
-{% block title %}Page not found · {{ config.site_name }}{% endblock %}
+{% block title %}Page not found · 页面不存在 · {{ config.site_name }}{% endblock %}
 {% block root %}{{ base }}{% endblock %}
 {% block layout_class %} no-nav{% endblock %}
 {% block main %}
 <article class="article">
   <header class="article-head">
-    <h1>Page not found</h1>
+    <h1>Page not found <span lang="zh-Hans">· 页面不存在</span></h1>
     <p class="lede">That page doesn't exist (or it moved). Try searching, or head back to the main page.</p>
+    <p class="lede" lang="zh-Hans">这个页面不存在（或者已经移动）。试试搜索，或者回到首页。</p>
   </header>
   <div class="prose">
-    <p><a class="btn btn-primary" href="{{ base }}">Go to the main page</a> <button type="button" class="btn" data-open-search>Search the wiki</button></p>
+    <p><a class="btn btn-primary" href="{{ base }}">Go to the main page</a> <a class="btn" href="{{ base }}zh/" lang="zh-Hans">返回中文首页</a> <button type="button" class="btn" data-open-search>Search the wiki · 搜索</button></p>
   </div>
 </article>
 {% endblock %}

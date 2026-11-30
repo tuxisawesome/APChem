@@ -3,7 +3,10 @@
 My AP Chemistry notes (Ms. Boppana, 2026–27), digitized into a searchable wiki with diagrams,
 an auto-built formula sheet, teacher quotes, study stats and the reference PDFs.
 
-**Live site:** https://tuxisawesome.github.io/APChem/
+**Live site:** https://tuxisawesome.github.io/APChem/ · 中文版：https://tuxisawesome.github.io/APChem/zh/
+
+The whole wiki is also in **Simplified Chinese**. Visitors get their computer's language by default and
+can switch in the footer or in Settings.
 
 ## Preview locally
 
@@ -27,6 +30,8 @@ Push to `main`: the GitHub Action in `.github/workflows/deploy.yml` runs
 - Friendly version with examples: `docs/contributing/` (also on the site under *Settings & Help*).
 - Quotes, greetings, exam dates and reference PDFs live in `data/*.yml`.
 - New scanned notebook → `tools/add_notebook.py` (see AGENTS.md).
+- Chinese translation → `i18n/zh/`. Every English change needs its Chinese update;
+  `.venv/bin/python tools/i18n.py status` shows what's missing (see `docs/contributing/translation.md`).
 
 ## How it's built
 

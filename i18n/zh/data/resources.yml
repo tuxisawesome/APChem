@@ -1,0 +1,27 @@
+# Translation of data/resources.yml (keep the structure; translate text values only)
+source_hash: ffedd2176549
+resources:
+  - title: AP 化学公式表
+    file: ap-chemistry-equations-sheet.pdf
+    icon: function-variant
+    description: AP 官方公式与常数（2 页）。
+
+  - title: 元素周期表
+    file: periodic-table.pdf
+    icon: table-large
+    description: AP 元素周期表。
+
+  - title: 标准还原电势
+    file: standard-reduction-potentials.pdf
+    icon: flash-outline
+    description: 25 °C 下各半反应的 E° 表。
+
+  - title: 教学大纲 — A 学期
+    file: syllabus-semester-a-2026-27.pdf
+    icon: calendar-month-outline
+    description: 第 1–7 单元，8 月 – 1 月。
+
+  - title: 教学大纲 — B 学期
+    file: syllabus-semester-b-2026-27.pdf
+    icon: calendar-check-outline
+    description: 第 8–11 单元，复习安排与 AP 考试。

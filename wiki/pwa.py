@@ -47,10 +47,11 @@ def build_info(root: Path = ROOT) -> dict:
     return {"date": dt.date.today().isoformat(), "commit": commit}
 
 
-def write_all(site) -> None:
+def write_all(site, sites=None) -> None:
+    """site: the English Site; sites: every language built into site.out (their pages are precached too)."""
     out = site.out
     _write_manifest(site, out)
-    pages = sorted(p.url for p in site.pages.values() if p.meta.get("template") != "none")
+    pages = sorted(p.url for s in (sites or [site]) for p in s.pages.values() if p.meta.get("template") != "none")
     files = []
     for f in sorted(out.rglob("*")):
         if not f.is_file() or f.name in SKIP:

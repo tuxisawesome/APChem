@@ -29,7 +29,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown.extensions import Extension
 from markdown.treeprocessors import Treeprocessor
 
-from . import markers
+from . import i18n, markers
 from .diagrams import KINDS, DiagramError, error_box, render_block
 from .util import (ROOT, esc, fmt_pages, html_to_text, icon, parse_date, parse_pages, relurl,
                    slugify, tex_to_plain)
@@ -44,6 +44,8 @@ UNIT_DIR_RE = re.compile(r"^units/(\d{2})-[^/]+/")
 TRAILING_ATTR_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<text>(?![#|>]|```|~~~).*\S)[ \t]+\{:?[ \t]*(?P<attr>\.[\w-]+(?:[ \t]+\.[\w-]+)*)[ \t]*\}[ \t]*$")
 DISPLAY_MATH_RE = re.compile(r"^[ \t]*\$\$.*\$\$[ \t]*$")
 FENCE_LINE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+CJK = "\u3000-\u303f\u3400-\u9fff\uff00-\uffef"
+CJK_BREAK_RE = re.compile(f"([{CJK}])[ \\t]*\\n[ \\t]*([{CJK}])")
 
 
 # ─── data model ─────────────────────────────────────────────────────────────
@@ -141,13 +143,32 @@ class _LinkExtension(Extension):
 
 # ─── the site ───────────────────────────────────────────────────────────────
 class Site:
-    def __init__(self, root: Path = ROOT, out: Path | None = None, dev: bool = False):
+    """One language of the wiki. English (lang="en") is built from docs/; a translation
+    (lang="zh", base=the English Site) from i18n/zh/ into site/zh/, sharing the English assets."""
+
+    def __init__(self, root: Path = ROOT, out: Path | None = None, dev: bool = False,
+                 lang: str = "en", base: "Site | None" = None):
         self.root = root
-        self.docs = root / "docs"
+        self.lang, self.base = lang, base
+        self.prefix = "" if lang == "en" else f"{lang}/"          # URL prefix of this language's pages
+        self.assets_docs = root / "docs"                          # static files (shared by all languages)
+        self.tr_root = root / "i18n" / lang
+        self.docs = root / "docs" if lang == "en" else self.tr_root / "docs"
+        self.snippets = root / "snippets" if lang == "en" else self.tr_root / "snippets"
         self.out = out or (root / "site")
         self.dev = dev
         self.warnings: list[str] = []
+        self.t = i18n.UI(lang, root)
         self.config = yaml.safe_load((root / "site.yml").read_text(encoding="utf-8")) or {}
+        self.nav_titles: dict = {}
+        if lang != "en":
+            p = self.tr_root / "site.yml"
+            over = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}) if p.exists() else {}
+            if not p.exists():
+                self.warn(f"i18n/{lang}/site.yml is missing")
+            self.nav_titles = {str(k): str(v) for k, v in (over.pop("nav_titles", None) or {}).items()}
+            over.pop("source_hash", None)
+            self.config.update({k: v for k, v in over.items() if k != "nav"})
         self.data = self._load_data()
         self.pages: dict[str, Page] = {}
         self.nav: list[dict] = []
@@ -163,16 +184,29 @@ class Site:
         self.warnings.append(msg)
 
     def _load_data(self) -> dict:
-        def load(name):
-            p = self.root / "data" / f"{name}.yml"
+        def read(p, label):
             if not p.exists():
-                self.warn(f"data/{name}.yml is missing")
-                return {}
+                self.warn(f"{label} is missing")
+                return None
             try:
                 return _dates_to_str(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
             except yaml.YAMLError as e:
-                self.warn(f"data/{name}.yml has a YAML error: {e}")
-                return {}
+                self.warn(f"{label} has a YAML error: {e}")
+                return None
+
+        def load(name):
+            en = read(self.root / "data" / f"{name}.yml", f"data/{name}.yml") or {}
+            if self.lang == "en" or name not in i18n.DATA_FILES:
+                return en
+            label = f"i18n/{self.lang}/data/{name}.yml"
+            tr = read(self.tr_root / "data" / f"{name}.yml", label + " (translation of data/" + name + ".yml)")
+            if tr is None:
+                return en
+            tr.pop("source_hash", None)
+            merged, problems = i18n.merge_data(en, tr)
+            for prob in problems[:10]:
+                self.warn(f"{label}: {prob}")
+            return merged
         sched = load("schedule")
         quotes = [q for q in load("quotes").get("quotes", []) if isinstance(q, dict) and q.get("text")]
         used = set()
@@ -205,7 +239,8 @@ class Site:
             if not title:
                 m = re.search(r"^#\s+(.+)$", body, re.M)
                 title = m.group(1).strip() if m else path.stem.replace("-", " ").title()
-            self.pages[src] = Page(src=src, path=path, meta=meta, body=body, url=url_for(src), title=str(title))
+            self.pages[src] = Page(src=src, path=path, meta=meta, body=body, url=self.prefix + url_for(src),
+                                   title=str(title))
 
     def build_nav(self):
         order = []
@@ -218,6 +253,7 @@ class Site:
                 if isinstance(value, str):
                     return page_node(title, value, crumbs)
                 if isinstance(value, list):
+                    title = self.nav_titles.get(str(title), title)
                     sec = {"kind": "section", "title": str(title), "children": [], "page": None}
                     items = list(value)
                     if items and isinstance(items[0], str) and items[0].endswith("index.md"):
@@ -249,6 +285,8 @@ class Site:
             p.crumbs = list(crumbs)
             p.nav_index = len(order)
             order.append(p)
+            if title and self.lang != "en":     # nav labels written in site.yml are English
+                title = self.nav_titles.get(str(title)) or p.title
             return {"kind": "page", "title": str(title or p.title), "page": p, "children": []}
 
         for item in self.config.get("nav") or []:
@@ -292,13 +330,21 @@ class Site:
                         fid, k = f"{base}-{k}", k + 1
                     used.add(fid)
                     fm["id"] = fid
+                if self.base is not None and forms:
+                    # same ids as the English page, so links, ?unit= and saved formula sheets work in both
+                    en = self.base.formulas.get(src, [])
+                    if len(en) != len(forms):
+                        self.warn(f"{self.tr_root.relative_to(self.root).as_posix()}/docs/{src}: has {len(forms)} "
+                                  f"formula boxes, the English page has {len(en)}")
+                    for fm, efm in zip(forms, en):
+                        fm["id"], fm["en_title"] = efm["id"], efm["title"]
                 if forms:
                     self.formulas[src] = forms
                     p.formula_ids = [fm["id"] for fm in forms]
 
     def git_dates(self):
         try:
-            out = subprocess.run(["git", "log", "--format=@%cs", "--name-only", "--", "docs"],
+            out = subprocess.run(["git", "log", "--format=@%cs", "--name-only", "--", "docs", "i18n"],
                                  cwd=self.root, capture_output=True, text=True, timeout=20).stdout
         except Exception:
             out = ""
@@ -308,8 +354,9 @@ class Site:
                 date = line[1:]
             elif line.strip() and date:
                 latest.setdefault(line.strip(), date)
+        tr = self.docs.relative_to(self.root).as_posix()
         for src, p in self.pages.items():
-            p.updated = latest.get(f"docs/{src}", "")
+            p.updated = max(latest.get(f"docs/{src}", ""), latest.get(f"{tr}/{src}", ""))
 
     # ── links ──
     def resolve_link(self, page: Page, href: str):
@@ -331,19 +378,20 @@ class Site:
             page.links.append((target, frag))
             new = relurl(page.url, tp.url) + (f"#{frag}" if frag else "")
             return new, True
-        # static file (pdf, image…) or a directory URL
-        fs = self.docs / target
+        # static file (pdf, image…) or a directory URL (files live in docs/ for every language)
+        fs = self.assets_docs / target
         if not fs.exists():
             self.warn(f"{page.src}: link to missing file {href}")
             return None, False
-        new = relurl(page.url, target + ("/" if fs.is_dir() else "")) + (f"#{frag}" if frag else "")
+        new = relurl(page.url, (self.prefix if fs.is_dir() else "") + target + ("/" if fs.is_dir() else "")) \
+            + (f"#{frag}" if frag else "")
         return new, False
 
     # ── rendering ──
     def _fence(self, kind):
         def fmt(source, language, class_name, options, md, **kwargs):
             try:
-                return render_block(kind, source)
+                return render_block(kind, source, self.t)
             except DiagramError as e:
                 self.warn(f"{self.current.src if self.current else '?'}: diagram error: {e}")
                 return error_box(kind, str(e), source)
@@ -359,9 +407,9 @@ class Site:
                         "pymdownx.tilde", "pymdownx.details", "pymdownx.superfences", "pymdownx.snippets",
                         "pymdownx.highlight", _LinkExtension(self, page)],
             extension_configs={
-                "toc": {"permalink": "#", "permalink_class": "headerlink", "permalink_title": "Link to this section"},
+                "toc": {"permalink": "#", "permalink_class": "headerlink", "permalink_title": self.t("Link to this section")},
                 "pymdownx.arithmatex": {"generic": True},
-                "pymdownx.snippets": {"base_path": [str(self.root / "snippets")], "check_paths": True},
+                "pymdownx.snippets": {"base_path": [str(self.snippets)], "check_paths": True},
                 "pymdownx.superfences": {"custom_fences": fences},
                 "pymdownx.highlight": {"use_pygments": False},
             },
@@ -376,6 +424,8 @@ class Site:
             no_fences = re.sub(r"^(`{3,}|~{3,}).*?^\1", " ", text, flags=re.S | re.M)
             words = len(re.findall(r"[A-Za-z][A-Za-z'’\-]*", re.sub(r"<[^>]+>", " ", no_fences)))
             kinds = [k for _, k in FENCE_KIND_RE.findall(text)]
+            if self.base is not None and page.src in self.base.pages:   # same notes, counted in English
+                words = self.base.pages[page.src].stats.get("words", words)
             page.stats = {"words": words, "diagrams": len(kinds), "rice": kinds.count("rice"),
                           "formulas": len(FORMULA_RE.findall(text))}
         md = self.markdown_for(page)
@@ -396,6 +446,8 @@ class Site:
                     return m.group(0)
             html = re.sub(r'(<(?:div|details) )(class="(?:admonition )?formula[ "])', add_id, html)
         html = re.sub(r"<li>(\s*(?:<p>)?\s*[→↳⇒])", r'<li class="arrow-li">\1', html)
+        if self.lang == "zh":   # a line break inside a Chinese sentence would show as a space
+            html = CJK_BREAK_RE.sub(r"\1\2", html)
         # plain Markdown tables scroll sideways on small screens instead of overflowing
         html = re.sub(r"<table>(.*?)</table>", r'<div class="table-wrap"><table>\1</table></div>', html, flags=re.S)
         page.html = html
@@ -405,6 +457,8 @@ class Site:
             self.glossary.extend(scan_glossary(page, html))
 
     def _validate(self, page: Page):
+        if self.base is not None:
+            self._check_translation(page)
         if not page.is_topic:
             return
         meta, src = page.meta, page.src
@@ -432,6 +486,74 @@ class Site:
         if not FORMULA_RE.search(page.body) and str(meta.get("formulas", "")).lower() != "none":
             self.warn(f'{src}: no `!!! formula "…"` blocks. Put every equation/constant in a formula block '
                       f"(they feed the Formulas page), or add `formulas: none` to the front matter.")
+
+    def _check_translation(self, page: Page):
+        """A translated page must exist in English, be translated from its current version and keep
+        everything the English page has (see wiki/i18n.py → check_markdown)."""
+        rel = f"{self.docs.relative_to(self.root).as_posix()}/{page.src}"
+        en = self.assets_docs / page.src
+        if not en.exists():
+            self.warn(f"{rel}: there is no English page docs/{page.src} (delete or move the translation)")
+            return
+        text = page.path.read_text(encoding="utf-8")
+        if i18n.stored_hash(text) != i18n.file_hash(en):
+            self.warn(f"{rel}: out of date — docs/{page.src} changed since it was translated. Update the translation "
+                      f"(`tools/i18n.py diff docs/{page.src}` shows what changed), then `tools/i18n.py stamp docs/{page.src}`")
+        for prob in i18n.check_markdown(en.read_text(encoding="utf-8"), text):
+            self.warn(f"{rel}: differs from the English page: {prob}")
+        en_ids = self.base.pages[page.src].ids if page.src in self.base.pages else set()
+        for hid in re.findall(r"^#{1,6}[ \t].*\{[ \t]*#([\w-]+)[ \t]*\}[ \t]*$", page.body, re.M):
+            if hid not in en_ids:
+                self.warn(f"{rel}: heading id #{hid} doesn't exist on the English page (keep the English ids)")
+        bare = [ln for ln in _outside_fences(page.body) if re.match(r"^#{1,6}[ \t]", ln) and not re.search(r"\{[ \t]*#", ln)]
+        for ln in bare[:3]:
+            self.warn(f"{rel}: heading without the English page's id: {ln.strip()!r} (add {{#id}})")
+
+    def check_translations(self):
+        """Every English page and snippet has a translation (the pages themselves are checked as they render)."""
+        if self.base is None:
+            return
+        tr = self.docs.relative_to(self.root).as_posix()
+        for src in self.base.pages:
+            if src not in self.pages:
+                self.warn(f"{tr}/{src}: missing — translate docs/{src} (`tools/i18n.py scaffold docs/{src}`)")
+        trs = self.snippets.relative_to(self.root).as_posix()
+        for en in sorted((self.root / "snippets").glob("*.md")):
+            p = self.snippets / en.name
+            if not p.exists():
+                self.warn(f"{trs}/{en.name}: missing — translate snippets/{en.name} (`tools/i18n.py scaffold snippets/{en.name}`)")
+                continue
+            text = p.read_text(encoding="utf-8")
+            if i18n.stored_hash(text) != i18n.file_hash(en):
+                self.warn(f"{trs}/{en.name}: out of date — snippets/{en.name} changed since it was translated")
+            for prob in i18n.check_markdown(en.read_text(encoding="utf-8"), text):
+                self.warn(f"{trs}/{en.name}: differs from the English snippet: {prob}")
+        for p in sorted(self.snippets.glob("*.md")):
+            if not (self.root / "snippets" / p.name).exists():
+                self.warn(f"{trs}/{p.name}: there is no English snippet snippets/{p.name}")
+        for name in i18n.DATA_FILES:
+            p = self.tr_root / "data" / f"{name}.yml"
+            if p.exists():
+                h = str((yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("source_hash", ""))
+                if h != i18n.file_hash(self.root / "data" / f"{name}.yml"):
+                    self.warn(f"i18n/{self.lang}/data/{name}.yml: out of date — data/{name}.yml changed since it was "
+                              f"translated (then `tools/i18n.py stamp data/{name}.yml`)")
+        p = self.tr_root / "site.yml"
+        if p.exists():
+            missing = [str(t) for t in _nav_group_titles(self.config.get("nav") or []) if str(t) not in self.nav_titles]
+            for t in missing:
+                self.warn(f"i18n/{self.lang}/site.yml: nav_titles has no translation for {t!r}")
+
+    def check_ui(self, extra: set[str]):
+        """Every interface string used (templates, markers, wiki.js) has a translation in ui.yml."""
+        if self.lang == "en":
+            return
+        for s in sorted(self.t.missing | {x for x in extra if x not in self.t.map}):
+            self.warn(f"i18n/{self.lang}/ui.yml: no translation for {s!r}")
+
+    def u(self, url: str) -> str:
+        """Site-relative URL of a page in this language: u('formulas/') → 'zh/formulas/'."""
+        return self.prefix + url
 
     def _marker(self, page: Page, m):
         name = m.group("name")
@@ -507,6 +629,7 @@ class Site:
 
     # ── output ──
     def build(self) -> int:
+        """Build this language into self.out (English first: it clears the output and copies assets)."""
         self.discover()
         self.build_nav()
         self.scan()
@@ -515,25 +638,23 @@ class Site:
         for p in sorted(self.pages.values(), key=lambda p: ("wiki:glossary" in p.body, p.nav_index)):
             self.render_page(p)
         self.link_checks()
+        self.check_translations()
         stats = self.stats()
-        if self.out.exists():
-            shutil.rmtree(self.out)
-        self.out.mkdir(parents=True)
-        self._copy_assets()
+        if self.base is None:
+            if self.out.exists():
+                shutil.rmtree(self.out)
+            self.out.mkdir(parents=True)
+            self._copy_assets()
         from .templating import Renderer
         Renderer(self, stats).render_all()
         self._write_search_index()
-        self._write_sitemap()
-        (self.out / ".nojekyll").write_text("")
-        from .pwa import write_all
-        write_all(self)  # manifest, service worker, offline media list (after everything else exists)
         return len(self.pages)
 
     def _copy_assets(self):
-        for path in self.docs.rglob("*"):
+        for path in self.assets_docs.rglob("*"):
             if path.is_dir() or path.suffix == ".md" or path.name == ".DS_Store":
                 continue
-            dest = self.out / path.relative_to(self.docs)
+            dest = self.out / path.relative_to(self.assets_docs)
             dest.parent.mkdir(parents=True, exist_ok=True)
             try:
                 os.link(path, dest)
@@ -549,17 +670,62 @@ class Site:
             docs.append({"u": p.url, "t": p.title, "d": tex_to_plain(str(p.meta.get("description", ""))),
                          "s": section, "k": [str(t) for t in p.meta.get("tags") or []],
                          "h": [[i, h, t] for i, h, t in p.sections]})
-        (self.out / "search-index.json").write_text(json.dumps({"pages": docs}, ensure_ascii=False), encoding="utf-8")
+        dest = self.out / self.prefix / "search-index.json"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps({"pages": docs}, ensure_ascii=False), encoding="utf-8")
 
-    def _write_sitemap(self):
-        base = self.config.get("site_url", "").rstrip("/") + "/"
-        urls = "".join(f"<url><loc>{esc(base + p.url)}</loc></url>" for p in self.order)
-        (self.out / "sitemap.xml").write_text(
-            f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
-            encoding="utf-8")
+
+LANGS = i18n.LANGS
+
+
+def build_all(root: Path = ROOT, out: Path | None = None, dev: bool = False) -> list[Site]:
+    """Build every language into one output folder: English at the root, translations under zh/ …"""
+    en = Site(root, out=out, dev=dev)
+    en.build()
+    sites = [en]
+    for lang in LANGS[1:]:
+        tr = Site(root, out=en.out, dev=dev, lang=lang, base=en)
+        tr.build()
+        js = (root / "docs" / "assets" / "js" / "wiki.js").read_text(encoding="utf-8")
+        tr.check_ui(i18n.js_strings(js))
+        sites.append(tr)
+    _write_sitemap(sites)
+    (en.out / ".nojekyll").write_text("")
+    from .pwa import write_all
+    write_all(en, sites)  # manifest, service worker, offline media list (after everything else exists)
+    return sites
+
+
+def _write_sitemap(sites: list[Site]):
+    site = sites[0]
+    base = site.config.get("site_url", "").rstrip("/") + "/"
+    urls = "".join(f"<url><loc>{esc(base + p.url)}</loc></url>" for s in sites for p in s.order)
+    (site.out / "sitemap.xml").write_text(
+        f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+        encoding="utf-8")
 
 
 # ─── module helpers ─────────────────────────────────────────────────────────
+def _outside_fences(md: str):
+    fence = None
+    for ln in md.split("\n"):
+        fm = FENCE_LINE_RE.match(ln)
+        if fm:
+            fence = None if fence and fm.group(1).startswith(fence) else (fence or fm.group(1)[0] * 3)
+            continue
+        if not fence:
+            yield ln
+
+
+def _nav_group_titles(items):
+    for it in items:
+        if isinstance(it, dict) and len(it) == 1:
+            title, value = next(iter(it.items()))
+            if isinstance(value, list):
+                yield title
+                yield from _nav_group_titles(value)
+
+
 GLOSS_HEAD_RE = re.compile(r'<h([23]) id="([^"]+)"[^>]*>(.*?)</h\1>', re.S)
 GLOSS_DL_RE = re.compile(r"<dl>(.*?)</dl>", re.S)
 GLOSS_PAIR_RE = re.compile(r"<dt>(.*?)</dt>\s*((?:<dd>.*?</dd>\s*)+)", re.S)

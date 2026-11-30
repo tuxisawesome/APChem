@@ -1,0 +1,11 @@
+# Translation of data/notebooks.yml (keep the structure; translate text values only)
+source_hash: bc837b42c469
+notebooks:
+- id: '1'
+  title: 笔记本 1
+  pages: 98
+  dates: 8/25/26 – 11/18/26
+- id: class-notes
+  title: 课堂笔记
+  pages: 115
+  dates: Ms. Boppana 的智能白板笔记

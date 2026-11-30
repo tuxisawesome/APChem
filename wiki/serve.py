@@ -13,7 +13,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from .util import ROOT
 
-WATCH = ["docs", "data", "snippets", "wiki", "site.yml"]
+WATCH = ["docs", "data", "snippets", "i18n", "wiki", "site.yml"]
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("font/woff2", ".woff2")
 OUT = ROOT / ".cache" / "site"

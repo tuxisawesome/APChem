@@ -1,0 +1,23 @@
+# Chinese site settings: overrides for site.yml (site name, description…) and the Chinese
+# names of the nav groups in site.yml → nav (page titles come from each page's front matter).
+site_name: "Walter 的 AP 化学"
+short_name: AP 化学
+site_description: AP 化学笔记电子版 — Ms. Boppana，2026–2027
+copyright: AP 化学 · 2026–2027
+nav_titles:
+  Notes: 笔记
+  "Unit 1 · Foundations I": "第 1 单元 · 基础 I"
+  "Unit 2 · Foundations II": "第 2 单元 · 基础 II"
+  "Unit 3 · Equilibrium": "第 3 单元 · 化学平衡"
+  "Unit 4 · Acid–Base": "第 4 单元 · 酸碱"
+  "Unit 5 · Thermodynamics": "第 5 单元 · 热力学"
+  "Unit 6 · Electrochemistry": "第 6 单元 · 电化学"
+  "Unit 7 · Kinetics": "第 7 单元 · 化学动力学"
+  "Unit 8 · Atomic Structure": "第 8 单元 · 原子结构"
+  "Unit 9 · Bonding": "第 9 单元 · 化学键"
+  "Unit 10 · IMFs, Gases & Solutions": "第 10 单元 · 分子间作用力、气体与溶液"
+  "Unit 11 · Analysis Methods": "第 11 单元 · 分析方法"
+  Toolkit: 工具箱
+  Notebook Scans: 笔记本扫描
+  "Settings & Help": 设置与帮助
+  Editing the Wiki: 编辑本站
