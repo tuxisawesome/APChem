@@ -1,6 +1,6 @@
 ---
 title: Class Notes
-description: Ms. Boppana's smart-board class notes and handouts, all 115 pages combined in unit order.
+description: Ms. Boppana's smart-board class notes and handouts, all 135 pages combined in unit order.
 hide: [toc]
 ---
 
@@ -24,5 +24,7 @@ page to open it; under each page are the wiki pages that use it.
 | 106–109 | Bond enthalpy, work, spontaneity, entropy, and the second and third laws (typed handout) |
 | 110–112 | Gibbs free energy: ΔG, Q and K (typed handout) |
 | 113–115 | Laws of thermodynamics: first law (work and heat), spontaneity, entropy, the third law (typed notes) |
+| 116–118 | Electrochemistry: constructing a galvanic (voltaic) cell, the salt bridge, an electrolytic cell |
+| 119–135 | Electrolysis of water, NaCl (molten, dilute, concentrated), why Cl<sub>2</sub> forms at the anode, CuSO<sub>4</sub> (typed handouts) |
 
 <!-- wiki:scans nb=class-notes -->

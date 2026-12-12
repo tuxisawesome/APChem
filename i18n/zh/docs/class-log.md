@@ -1,10 +1,40 @@
 ---
 title: 课堂日志
 description: 按天记录的课堂日志：学了什么、学习目标、测评和作业。
-source_hash: c323df443709
+source_hash: 7ba2f39bd65d
 ---
 
 每天课堂上发生了什么，最新的排在最前面。每一天都链接到相应的笔记页面和原始笔记本页面。
+
+## 2026 年 12 月 {#december-2026}
+
+### 12 月 10 日（周四）——电解、ΔG° 与能斯特方程 {#thu-dec-10-electrolysis-g-and-the-nernst-equation}
+
+课堂内容
+:   [电解水](units/06-electrochemistry/electrolysis.md#electrolysis-of-water)——非自发，所以电源必须提供至少 $1.23\ V$；用第 1 族金属的盐作电解质
+:   [电解 NaCl](units/06-electrochemistry/electrolysis.md#electrolysis-of-nacl)——熔融、水溶液与浓溶液的比较
+:   [单池电解 CuCl₂](units/06-electrochemistry/electrolysis.md#electrolysis-of-cucl2)——阴极上 $\ce{Cu^2+}$ 获胜，阳极上 $\ce{Cl2}$ 获胜，$E^{\circ}_{cell} = -1.02\ V$
+:   [自由能与电池电势](units/06-electrochemistry/free-energy-cell-potential.md)——$\Delta G^{\circ} = -nFE^{\circ}_{cell}$、法拉第常数 (Faraday's constant)、[能斯特方程](units/06-electrochemistry/free-energy-cell-potential.md#nernst-equation)，以及平衡时的 $E^{\circ}_{cell} = \dfrac{0.0592\ V\cdot\log(K)}{n}$
+
+笔记本
+:   [笔记本 1 第 110–115 页](scans/1.md#p110)
+
+### 12 月 9 日（周三）——电化学开始（第 6 单元） {#wed-dec-9-electrochemistry-begins-unit-6}
+
+学习目标
+:   通过计算电池电势 $E^{\circ}_{cell}$ 判断氧化还原反应是自发还是非自发，从而区分两种电化学电池。
+:   讨论原电池/伏打电池与电解池的区别，并根据标准还原电势表为"哪个电极发生氧化、哪个电极发生还原"的预测提供依据。
+
+课堂内容
+:   [原电池（伏打电池）](units/06-electrochemistry/galvanic-cells.md)——Zn/Cu 电池、阳极和阴极、盐桥、活性电极与惰性电极、电池符号
+:   [计算电池电势](units/06-electrochemistry/reduction-potentials.md#calculating-the-cell-potential)——$E^{\circ}_{cell} = E^{\circ}_{cathode} - E^{\circ}_{anode}$（两种方法）、氧化剂和还原剂、标准氢电极
+:   [电解水](units/06-electrochemistry/electrolysis.md#electrolysis-of-water)——要记住的半电池反应，$E^{\circ}_{cell} = -1.23\ V$
+
+笔记本
+:   [笔记本 1 第 99–109 页](scans/1.md#p99)
+
+笔记
+:   [课堂笔记第 116–135 页](scans/class-notes.md#p116)（智能白板笔记和打印的电解讲义）
 
 ## 2026 年 11 月 {#november-2026}
 

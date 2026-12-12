@@ -1,7 +1,7 @@
 ---
 title: 图表参考
 description: 本 wiki 能画的每一种图表，以及生成它的完整代码。
-source_hash: e8541a59ec5f
+source_hash: 2d3e7626e524
 ---
 
 图表写成小段的 **YAML 代码块**——构建时会把它们变成能跟随浅色/深色模式的图。下面每个例子都先给出
@@ -254,6 +254,28 @@ labels:
   - {text: "Final position", to: p.piston, side: left}
   - {text: "Initial position", to: p.initial, side: left}
   - {text: "System (gas)", to: p.gas, side: right}
+```
+
+`galvanic-cell`（原电池）画出用盐桥连接的两个半电池、各自的电极，以及带 e⁻ 流向箭头的导线
+（`electrons: right | left | none`）。用 `left` 和 `right` 给电极命名；`power: true` 会加上电源，变成
+双室电解池。`electrolytic-cell`（电解池）是一个容器、两个电极和一个电源。
+
+```apparatus
+parts:
+  - type: galvanic-cell
+    left: "Zn (anode)"
+    right: "Cu (cathode)"
+    left_particles: [{text: "Zn^{2+}", n: 2}]
+    right_particles: [{text: "Cu^{2+}", n: 2}]
+labels:
+  - {text: Salt bridge, to: galvanic-cell.bridge, side: right}
+```
+
+```apparatus
+parts:
+  - {type: electrolytic-cell, left: "Anode", right: "Cathode"}
+labels:
+  - {text: Power supply, to: electrolytic-cell.power, side: right}
 ```
 
 每个部件的完整锚点列表见 `wiki/diagrams/apparatus.py`。

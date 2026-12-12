@@ -146,3 +146,14 @@ quotes:
     who: Ms. Boppana
     category: quote
     source: {nb: "1", page: 95}
+
+  - text: "Some of you work hard, some of you hardly work."
+    who: Ms. Boppana
+    category: quote
+    source: {nb: "1", page: 99}
+
+  - text: "You ASSALT me by not knowing salt."
+    who: Ms. Boppana
+    category: quote
+    source: {nb: "1", page: 115}
+    context: Electrolysis of salt solutions

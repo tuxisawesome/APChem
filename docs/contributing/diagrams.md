@@ -256,6 +256,29 @@ labels:
   - {text: "System (gas)", to: p.gas, side: right}
 ```
 
+A `galvanic-cell` draws two half-cells joined by a salt bridge, an electrode in each, and the wire
+with an e⁻ flow arrow (`electrons: right | left | none`). Name the electrodes with `left` and `right`;
+`power: true` adds a power supply, for a two-compartment electrolytic cell. An `electrolytic-cell`
+is one container with two electrodes and a power supply.
+
+```apparatus
+parts:
+  - type: galvanic-cell
+    left: "Zn (anode)"
+    right: "Cu (cathode)"
+    left_particles: [{text: "Zn^{2+}", n: 2}]
+    right_particles: [{text: "Cu^{2+}", n: 2}]
+labels:
+  - {text: Salt bridge, to: galvanic-cell.bridge, side: right}
+```
+
+```apparatus
+parts:
+  - {type: electrolytic-cell, left: "Anode", right: "Cathode"}
+labels:
+  - {text: Power supply, to: electrolytic-cell.power, side: right}
+```
+
 The full list of anchors for each part is in `wiki/diagrams/apparatus.py`.
 
 ## `lewis` — Lewis structures & reaction schemes

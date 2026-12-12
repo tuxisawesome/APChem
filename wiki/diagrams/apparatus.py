@@ -31,6 +31,11 @@ PARTS and their label anchors (use `<id>.<anchor>`):
   scrap-paper       paper, column, fold, title   (side: right|left, title: "Decode FRQ")
   rod               rod, top, bottom              (a metal rod; hot: true adds heat waves)
   piston            cylinder, gas, piston, initial, rod, dl   (gas pushing a piston; start:/end: heights)
+  galvanic-cell     left_electrode, right_electrode, left_liquid, right_liquid, bridge, wire, electrons,
+                    power, left_beaker, right_beaker   (two half-cells + salt bridge; left:/right: electrode
+                    names, electrons: right|left|none, power: true → two-compartment electrolytic cell)
+  electrolytic-cell left_electrode, right_electrode, liquid, wire, electrons, power, beaker
+                    (one container, two electrodes, a power supply)
 Parts are laid out left→right; add `at: [x, y]` (px) to place one yourself.
 """
 from __future__ import annotations
@@ -456,12 +461,133 @@ def piston(o):
     return "".join(out), A, BBox().add_rect(L - 2, -h - 28, bx + 34, 0)
 
 
+def _electrode(x, top, bottom, w=14):
+    return (f'<rect x="{x - w / 2:.1f}" y="{top:.1f}" width="{w:.1f}" height="{bottom - top:.1f}" rx="2" '
+            f'class="dg-metal" stroke-width="1.6"/>')
+
+
+def _circuit(xl, xr, y_el, y_wire, o, power):
+    """Wire from the left electrode top over to the right one, an e⁻ flow arrow above it and,
+    with `power`, a power-supply box in the middle. Returns (svg, anchors, top_y)."""
+    out = [f'<path d="M{xl:.1f},{y_el:.1f} V{y_wire:.1f} H{xr:.1f} V{y_el:.1f}" class="dg-ink" fill="none" '
+           f'stroke-width="1.8" stroke-linejoin="round"/>']
+    A = {"wire": ((xl + xr) / 2 + (xr - xl) * 0.3, y_wire)}
+    top = y_wire
+    if power:
+        bw, bh = 46.0, 26.0
+        cx = (xl + xr) / 2
+        out.append(f'<rect x="{cx - bw / 2:.1f}" y="{y_wire - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+                   f'rx="3" class="dg-paper" stroke-width="1.6"/>')
+        out.append(rich(str(o.get("power_label", "PS")), cx, y_wire + 5, FONT, "middle", "dg-text", chem=False))
+        A["power"] = (cx + bw / 2, y_wire - bh / 2)
+        top = y_wire - bh / 2
+    flow = str(o.get("electrons", "right"))
+    if flow in ("right", "left"):
+        y = y_wire - 16 if not power else y_wire - 24
+        span = (xr - xl) * 0.22
+        if power:
+            segs = [(xl + 16, xl + 16 + span), (xr - 16 - span, xr - 16)]
+        else:
+            segs = [((xl + xr) / 2 - span, (xl + xr) / 2 + span)]
+        for a, b in segs:
+            x0, x1 = (a, b) if flow == "right" else (b, a)
+            out.append(arrow(x0, y, x1, y, cls="dg-accent", head_cls="dg-accent-fill", width=1.6, size=7))
+        lx = (segs[0][0] + segs[0][1]) / 2
+        out.append(rich(str(o.get("electron_label", "e^{-}")), lx, y - 7, FONT, "middle", "dg-text dg-accent-text", chem=False))
+        A["electrons"] = (lx, y)
+        top = min(top, y - 22)
+    return "".join(out), A, top
+
+
+def _end_labels(o, xl, xr, y):
+    out = []
+    for key, x, anc in (("left", xl - 12, "end"), ("right", xr + 12, "start")):
+        if o.get(key):
+            out.append(rich(str(o[key]), x, y, FONT, anc, "dg-text dg-label"))
+    return "".join(out)
+
+
+def galvanic_cell(o):
+    """Two half-cells (beakers) joined by a salt bridge, with an electrode in each and a wire.
+    Options: left / right (electrode names, e.g. "Zn" / "Cu"), left_liquid / right_liquid,
+    left_particles / right_particles (as for a beaker), fill (default 0.6),
+    electrons: right (default) | left | none (e⁻ flow arrow), bridge (default true),
+    power (default false; true adds a power supply → a two-compartment electrolytic cell),
+    power_label (default "PS"), electron_label.
+    Anchors: left_electrode, right_electrode, left_liquid, right_liquid, bridge,
+    wire, electrons, power, left_beaker, right_beaker."""
+    w, h, gap = float(o.get("width", 132)), float(o.get("height", 140)), 104.0
+    fill = float(o.get("fill", 0.7))
+    cl, cr = -(w + gap) / 2, (w + gap) / 2
+    out, A = [], {}
+    ly = -fill * (h - 10)
+    y_el_bot = ly + 38
+    for side, cx in (("left", cl), ("right", cr)):
+        svg, BA, _ = beaker({"width": w, "height": h, "fill": fill, "liquid": o.get(f"{side}_liquid", "blue")})
+        out.append(f'<g transform="translate({cx:.1f},0)">{svg}</g>')
+        if o.get(f"{side}_particles"):
+            out.append(_particles(o[f"{side}_particles"], cx - w / 2 + 5, y_el_bot + 6, cx + w / 2 - 5, -4,
+                                  seed=7 if side == "left" else 11))
+        A[f"{side}_liquid"] = (cx + (w / 2 - 8 if side == "right" else -w / 2 + 8), (ly + y_el_bot) / 2)
+        A[f"{side}_beaker"] = (cx + (w / 2 if side == "right" else -w / 2), -h * 0.85)
+    y_el_top = -h - 34
+    xl, xr = cl - w * 0.24, cr + w * 0.24
+    if o.get("bridge", True):
+        bx0, bx1, by = cl + w * 0.26, cr - w * 0.26, -h - 18
+        d = f"M{bx0:.1f},{ly + 26:.1f} V{by + 16:.1f} Q{bx0:.1f},{by:.1f} {bx0 + 16:.1f},{by:.1f} H{bx1 - 16:.1f} Q{bx1:.1f},{by:.1f} {bx1:.1f},{by + 16:.1f} V{ly + 26:.1f}"
+        out.append(f'<path d="{d}" class="dg-glass" fill="none" stroke-width="17" stroke-linecap="round"/>')
+        out.append(f'<path d="{d}" class="dg-bg-stroke" fill="none" stroke-width="12.5" stroke-linecap="round"/>')
+        out.append(f'<path d="{d}" class="dg-gel" fill="none" stroke-width="12.5" stroke-linecap="round"/>')
+        A["bridge"] = (bx1 + 8, by + 30)
+        y_el_top = by - 26
+    out.append(_electrode(xl, y_el_top, y_el_bot))
+    out.append(_electrode(xr, y_el_top, y_el_bot))
+    A["left_electrode"] = (xl - 7, ly - 14)
+    A["right_electrode"] = (xr + 7, ly - 14)
+    y_wire = y_el_top - 34
+    svg, CA, top = _circuit(xl, xr, y_el_top, y_wire, o, bool(o.get("power")))
+    out.append(svg)
+    A.update(CA)
+    out.append(_end_labels(o, xl, xr, y_el_top + 4))
+    pad = max([text_width(str(o.get(k, "")), FONT) for k in ("left", "right")] + [0]) + 16
+    return "".join(out), A, BBox().add_rect(min(cl - w / 2 - 8, xl - pad), top - 6, max(cr + w / 2, xr + pad), 0)
+
+
+def electrolytic_cell(o):
+    """One container with two electrodes wired to a power supply (single-compartment electrolysis).
+    Options: left / right (electrode names, e.g. "Anode (+)"), liquid, particles, fill (default 0.62),
+    electrons: right (default) | left | none, power_label (default "PS"), electron_label,
+    width (default 170), height (default 130).
+    Anchors: left_electrode, right_electrode, liquid, wire, electrons, power, beaker."""
+    w, h = float(o.get("width", 170)), float(o.get("height", 130))
+    fill = float(o.get("fill", 0.62))
+    svg, BA, _ = beaker({"width": w, "height": h, "fill": fill, "liquid": o.get("liquid", "clear")})
+    out = [svg]
+    ly = -fill * (h - 10)
+    xl, xr = -w * 0.3, w * 0.3
+    if o.get("particles"):
+        out.append(_particles(o["particles"], xl + 12, ly + 8, xr - 12, -4))
+    y_el_top, y_el_bot = -h - 30, -18.0
+    out.append(_electrode(xl, y_el_top, y_el_bot))
+    out.append(_electrode(xr, y_el_top, y_el_bot))
+    y_wire = y_el_top - 40
+    csvg, CA, top = _circuit(xl, xr, y_el_top, y_wire, o, True)
+    out.append(csvg)
+    out.append(_end_labels(o, xl, xr, y_el_top + 4))
+    A = {"left_electrode": (xl - 7, ly - 14), "right_electrode": (xr + 7, ly - 14),
+         "liquid": (w / 2 - 8, ly / 2), "beaker": (w / 2, -h * 0.75)}
+    A.update(CA)
+    pad = max([text_width(str(o.get(k, "")), FONT) for k in ("left", "right")] + [0]) + 16
+    return "".join(out), A, BBox().add_rect(min(-w / 2 - 8, xl - pad), top - 6, max(w / 2, xr + pad), 0)
+
+
 PARTS = {
     "beaker": beaker, "test-tube": test_tube, "erlenmeyer": erlenmeyer,
     "volumetric-flask": volumetric_flask, "graduated-cylinder": graduated_cylinder,
     "burette": burette, "titration": titration, "coffee-cup": coffee_cup,
     "bomb-calorimeter": bomb_calorimeter, "gas-collection": gas_collection,
     "scrap-paper": scrap_paper, "rod": rod, "piston": piston,
+    "galvanic-cell": galvanic_cell, "electrolytic-cell": electrolytic_cell,
 }
 
 

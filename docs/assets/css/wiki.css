@@ -610,6 +610,7 @@ svg.dg .dg-bubble { fill: var(--dg-bg); stroke: var(--dg-glass); fill-opacity: .
 svg.dg .dg-paper { fill: var(--dg-paper); stroke: var(--dg-muted); }
 svg.dg .dg-accent-wash { fill: #a78bfa26; }
 svg.dg .dg-stopper { fill: #b45309; }
+svg.dg .dg-bg-stroke { stroke: var(--dg-bg); } svg.dg .dg-gel { stroke: #f59e0b30; }
 svg.dg .dg-particle { fill: var(--dg-bg); }
 svg.dg .dg-particle-text { font-weight: 600; }
 .prose .diagram-error { display: flow-root; border: 1px solid var(--danger); background: var(--danger-bg); border-radius: var(--r-md); padding: .7em 1em; margin: 1em 0; }

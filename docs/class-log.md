@@ -6,6 +6,36 @@ description: Day-by-day log of what we covered, objectives, assessments and home
 What happened in class each day, newest first. Each day links to the notes pages and the original
 notebook pages.
 
+## December 2026
+
+### Thu, Dec 10 — Electrolysis, ΔG° and the Nernst equation
+
+Covered
+:   [Electrolysis of water](units/06-electrochemistry/electrolysis.md#electrolysis-of-water) — not spontaneous, so the power supply must give at least $1.23\ V$; Group 1 salts as electrolytes
+:   [Electrolysis of NaCl](units/06-electrochemistry/electrolysis.md#electrolysis-of-nacl) — molten vs. aqueous vs. concentrated
+:   [Single-cell electrolysis of CuCl₂](units/06-electrochemistry/electrolysis.md#electrolysis-of-cucl2) — $\ce{Cu^2+}$ wins at the cathode, $\ce{Cl2}$ at the anode, $E^{\circ}_{cell} = -1.02\ V$
+:   [Free energy and cell potential](units/06-electrochemistry/free-energy-cell-potential.md) — $\Delta G^{\circ} = -nFE^{\circ}_{cell}$, Faraday's constant, the [Nernst equation](units/06-electrochemistry/free-energy-cell-potential.md#nernst-equation) and $E^{\circ}_{cell} = \dfrac{0.0592\ V\cdot\log(K)}{n}$ at equilibrium
+
+Notebook
+:   [Notebook 1 pp. 110–115](scans/1.md#p110)
+
+### Wed, Dec 9 — Electrochemistry begins (Unit 6)
+
+Objective
+:   Differentiate between the two types of electrochemical cells by determining if the redox reaction is spontaneous or non-spontaneous by calculating the cell potential $E^{\circ}_{cell}$.
+:   Discuss the differences between galvanic/voltaic and electrolytic cells, and defend predictions about which electrode will oxidize or reduce based on a standard reduction potential table.
+
+Covered
+:   [Galvanic (voltaic) cells](units/06-electrochemistry/galvanic-cells.md) — the Zn/Cu cell, anode and cathode, the salt bridge, active and inert electrodes, cell notation
+:   [Calculating the cell potential](units/06-electrochemistry/reduction-potentials.md#calculating-the-cell-potential) — $E^{\circ}_{cell} = E^{\circ}_{cathode} - E^{\circ}_{anode}$ (two methods), oxidizing and reducing agents, the standard hydrogen electrode
+:   [Electrolysis of water](units/06-electrochemistry/electrolysis.md#electrolysis-of-water) — the half-cell reactions to memorize, $E^{\circ}_{cell} = -1.23\ V$
+
+Notebook
+:   [Notebook 1 pp. 99–109](scans/1.md#p99)
+
+Notes
+:   [Class Notes pp. 116–135](scans/class-notes.md#p116) (smart-board notes and typed electrolysis handouts)
+
 ## November 2026
 
 ### Wed, Nov 18 — Entropy, Gibbs free energy & the end of thermodynamics
