@@ -7,7 +7,7 @@ sources:
   - {nb: "class-notes", pages: "118-135"}
 dates: ["12/9/26", "12/10/26"]
 tags: [electrochemistry, electrolysis, electrolytic cell, inert electrode, cell potential, non-spontaneous]
-source_hash: 27412bfba041
+source_hash: d401349d3c92
 ---
 
 ## 电解池 {#electrolytic-cells}
@@ -227,7 +227,7 @@ $\ce{CuSO4(aq)}$ 在阴极上的表现和 $\ce{CuCl2}$ 一样，但硫酸根不�
 
 - 用**惰性**阳极时，能被氧化的只有水和少量 $\ce{OH^-}$ 离子，所以看到 $\ce{O2}$ 气泡，溶液慢慢变酸。
 - 用**铜**阳极时，铜金属比水更容易被氧化，所以溶解的是阳极。阳极每生成一个 $\ce{Cu^2+}$，就补上阴极析出的
-  一个（各 2 e⁻），所以阳极减少的质量等于阴极增加的质量。铜的精炼和镀铜就是这样做的。
+  一个（各 2 e⁻），所以阳极减少的质量等于阴极增加的质量。铜的精炼和镀铜就是这样做的（[电镀](electroplating.md)）。
 
 !!! teacher "Ms. Boppana"
     "You ASSALT me by not knowing salt."

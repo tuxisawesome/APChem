@@ -67,6 +67,8 @@ nav:
           - units/06-electrochemistry/galvanic-cells.md
           - units/06-electrochemistry/reduction-potentials.md
           - units/06-electrochemistry/electrolysis.md
+          - units/06-electrochemistry/electroplating.md
+          - units/06-electrochemistry/concentration-cells.md
           - units/06-electrochemistry/free-energy-cell-potential.md
       - "Unit 7 · Kinetics": units/07-kinetics/index.md
       - "Unit 8 · Atomic Structure": units/08-atomic-structure/index.md

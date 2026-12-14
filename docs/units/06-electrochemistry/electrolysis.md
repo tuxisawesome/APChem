@@ -246,7 +246,7 @@ anode depends on what the anode is made of.
 - With a **copper** anode, copper metal is easier to oxidize than water, so the anode dissolves
   instead. Every $\ce{Cu^2+}$ made at the anode replaces one plated out at the cathode (2 e⁻ each),
   so the mass lost by the anode equals the mass gained by the cathode. This is how copper is purified
-  and how objects are copper-plated.
+  and how objects are copper-plated ([Electroplating](electroplating.md)).
 
 !!! teacher "Ms. Boppana"
     "You ASSALT me by not knowing salt."

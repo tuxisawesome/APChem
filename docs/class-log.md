@@ -8,6 +8,16 @@ notebook pages.
 
 ## December 2026
 
+### Mon, Dec 14 — Electroplating & concentration cells
+
+Covered
+:   [Electroplating](units/06-electrochemistry/electroplating.md) — electrolytic cells are mostly used for electroplating; $\text{ampere}\cdot\text{seconds} = \text{coulombs}$ and Faraday's constant
+:   [How much metal is deposited](units/06-electrochemistry/electroplating.md#example-plating-copper) — 10 A for 20 min through $\ce{Cu^2+}$ deposits $3.95\ g$ Cu
+:   [Concentration cells](units/06-electrochemistry/concentration-cells.md) — copper electrodes in $0.1M$ and $1M$ $\ce{CuSO4}$; the cell runs until the concentrations are equal; nerve cells
+
+Notebook
+:   [Notebook 1 pp. 116–118](scans/1.md#p116)
+
 ### Thu, Dec 10 — Electrolysis, ΔG° and the Nernst equation
 
 Covered

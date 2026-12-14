@@ -521,3 +521,5 @@ strings:
   "standard hydrogen electrode": "标准氢电极"
   "standard reduction potential": "标准还原电势"
   "voltaic cell": "伏打电池"
+  "concentration cell": "浓差电池"
+  "electroplating": "电镀"

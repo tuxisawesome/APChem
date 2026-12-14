@@ -1,12 +1,22 @@
 ---
 title: 课堂日志
 description: 按天记录的课堂日志：学了什么、学习目标、测评和作业。
-source_hash: 7ba2f39bd65d
+source_hash: 0736ac2a1ca0
 ---
 
 每天课堂上发生了什么，最新的排在最前面。每一天都链接到相应的笔记页面和原始笔记本页面。
 
 ## 2026 年 12 月 {#december-2026}
+
+### 12 月 14 日（周一）——电镀与浓差电池 {#mon-dec-14-electroplating-concentration-cells}
+
+课堂内容
+:   [电镀 (electroplating)](units/06-electrochemistry/electroplating.md)——电解池主要用于电镀；$\text{安培}\cdot\text{秒} = \text{库仑}$，以及法拉第常数
+:   [析出多少金属](units/06-electrochemistry/electroplating.md#example-plating-copper)——10 A 电流通过 $\ce{Cu^2+}$ 溶液 20 分钟，析出 $3.95\ g$ Cu
+:   [浓差电池 (concentration cell)](units/06-electrochemistry/concentration-cells.md)——铜电极分别放在 $0.1M$ 和 $1M$ 的 $\ce{CuSO4}$ 中；电池一直工作到两边浓度相等；神经细胞
+
+笔记本
+:   [笔记本 1 第 116–118 页](scans/1.md#p116)
 
 ### 12 月 10 日（周四）——电解、ΔG° 与能斯特方程 {#thu-dec-10-electrolysis-g-and-the-nernst-equation}
 
