@@ -1,7 +1,7 @@
 ---
 title: 图表参考
 description: 本 wiki 能画的每一种图表，以及生成它的完整代码。
-source_hash: 2d3e7626e524
+source_hash: 86f75a9beb6c
 ---
 
 图表写成小段的 **YAML 代码块**——构建时会把它们变成能跟随浅色/深色模式的图。下面每个例子都先给出
@@ -392,6 +392,48 @@ caption: Pins mark example pH values.
 ```
 
 设置 `strength: false` 可以隐藏 “weak → strong”（弱 → 强）箭头。
+
+## `orbitals` — 电子排布 {#orbitals-electron-configuration}
+
+用于[电子排布](../units/01-foundations-1/electron-configuration.md)的两种图：构造原理对角线图
+（`chart: aufbau`，可选 `rows` 1–7 和 `stop`）和轨道方框图（`boxes:`，每个亚层一组，`e` 个电子按洪特规则放入）。
+
+````markdown
+```orbitals
+chart: aufbau
+stop: 3d
+rows: 4
+caption: The diagonal filling chart, highlighted up to 3d.
+```
+````
+
+```orbitals
+chart: aufbau
+stop: 3d
+rows: 4
+caption: The diagonal filling chart, highlighted up to 3d.
+```
+
+````markdown
+```orbitals
+boxes:
+  - {sub: 2p, e: 4}
+  - {sub: 3d, e: 7}
+  - {sub: 2p, e: 3, arrows: [ud, u, ""], wrong: true}
+caption: Orbital boxes fill by Hund's rule.
+```
+````
+
+```orbitals
+boxes:
+  - {sub: 2p, e: 4}
+  - {sub: 3d, e: 7}
+  - {sub: 2p, e: 3, arrows: [ud, u, ""], wrong: true}
+caption: Orbital boxes fill by Hund's rule.
+```
+
+给某组方框设置 `arrows`（每个方框一个，取 `u`、`d`、`ud` 或 `""`）可以自己画，`wrong: true`
+会把它打叉，`label` 可以改方框下面的文字。
 
 ## 其他视觉元素（不需要代码块） {#other-visuals-no-code-block-needed}
 

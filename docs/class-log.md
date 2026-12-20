@@ -8,6 +8,15 @@ notebook pages.
 
 ## December 2026
 
+### Thu, Dec 17 — Review: electron configuration
+
+Covered
+:   [Electron configuration](units/01-foundations-1/electron-configuration.md) — reviewed because people didn't remember it: subshell capacities ($s^2$, $p^6$, $d^{10}$, $f^{14}$), [Hund's rule](units/01-foundations-1/electron-configuration.md#hunds-rule) and the [Aufbau diagram](units/01-foundations-1/electron-configuration.md#aufbau-rule)
+:   [Zn and Zn²⁺](units/01-foundations-1/electron-configuration.md#atoms-and-their-ions) — filling order vs. energy-level order; the valence shell ($4s^2$) is removed to make the ion
+
+Notebook
+:   [Notebook 1 pp. 119–120](scans/1.md#p119)
+
 ### Mon, Dec 14 — Electroplating & concentration cells
 
 Covered

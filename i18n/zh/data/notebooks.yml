@@ -1,10 +1,10 @@
 # Translation of data/notebooks.yml (keep the structure; translate text values only)
-source_hash: 8a4d978c9d5e
+source_hash: 6128a901cb0f
 notebooks:
 - id: '1'
   title: 笔记本 1
-  pages: 118
-  dates: 8/25/26 – 12/14/26
+  pages: 120
+  dates: 8/25/26 – 12/17/26
 - id: class-notes
   title: 课堂笔记
   pages: 135

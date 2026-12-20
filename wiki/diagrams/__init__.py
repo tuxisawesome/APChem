@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import yaml
 
-from . import apparatus, energy, graph, lewis, phscale, rice
+from . import apparatus, energy, graph, lewis, orbitals, phscale, rice
 from ._svg import DiagramError, esc
 
 KINDS = {
@@ -26,6 +26,7 @@ KINDS = {
     "apparatus": apparatus.render,
     "lewis": lewis.render,
     "phscale": phscale.render,
+    "orbitals": orbitals.render,
 }
 
 

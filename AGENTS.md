@@ -176,7 +176,7 @@ localStorage `apchem.lang`: `auto` | `en` | `zh`; the redirect happens in the be
 
 ## Diagrams (fenced YAML → SVG)
 
-Kinds: `rice`, `graph`, `energy`, `apparatus`, `lewis`, `phscale` (plus `mermaid` flowcharts).
+Kinds: `rice`, `graph`, `energy`, `apparatus`, `lewis`, `phscale`, `orbitals` (plus `mermaid` flowcharts).
 Full syntax with live examples: `docs/contributing/diagrams.md`; each module's docstring in
 `wiki/diagrams/` lists every option and anchor. Text in diagrams auto-subscripts formulas
 (`H2O`, `NH4+`), and supports `^{}` / `_{}`.

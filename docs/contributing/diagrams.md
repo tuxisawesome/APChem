@@ -394,6 +394,49 @@ caption: Pins mark example pH values.
 
 Set `strength: false` to hide the "weak → strong" arrows.
 
+## `orbitals` — electron configuration
+
+Two drawings for [electron configuration](../units/01-foundations-1/electron-configuration.md): the
+Aufbau diagonal chart (`chart: aufbau`, optional `rows` 1–7 and `stop`) and orbital box diagrams
+(`boxes:`, one group per subshell, with `e` electrons placed by Hund's rule).
+
+````markdown
+```orbitals
+chart: aufbau
+stop: 3d
+rows: 4
+caption: The diagonal filling chart, highlighted up to 3d.
+```
+````
+
+```orbitals
+chart: aufbau
+stop: 3d
+rows: 4
+caption: The diagonal filling chart, highlighted up to 3d.
+```
+
+````markdown
+```orbitals
+boxes:
+  - {sub: 2p, e: 4}
+  - {sub: 3d, e: 7}
+  - {sub: 2p, e: 3, arrows: [ud, u, ""], wrong: true}
+caption: Orbital boxes fill by Hund's rule.
+```
+````
+
+```orbitals
+boxes:
+  - {sub: 2p, e: 4}
+  - {sub: 3d, e: 7}
+  - {sub: 2p, e: 3, arrows: [ud, u, ""], wrong: true}
+caption: Orbital boxes fill by Hund's rule.
+```
+
+Set a box group's `arrows` (one of `u`, `d`, `ud` or `""` per box) to draw it yourself, `wrong: true`
+to cross it out, and `label` to change the text under it.
+
 ## Other visuals (no code block needed)
 
 - **Math & equations:** `$\ce{N2 + 3H2 <=> 2NH3}$` → $\ce{N2 + 3H2 <=> 2NH3}$;

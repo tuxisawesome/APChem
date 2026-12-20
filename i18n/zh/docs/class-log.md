@@ -1,12 +1,21 @@
 ---
 title: 课堂日志
 description: 按天记录的课堂日志：学了什么、学习目标、测评和作业。
-source_hash: 0736ac2a1ca0
+source_hash: 23b6b318fdfd
 ---
 
 每天课堂上发生了什么，最新的排在最前面。每一天都链接到相应的笔记页面和原始笔记本页面。
 
 ## 2026 年 12 月 {#december-2026}
+
+### 12 月 17 日（周四）——复习：电子排布 {#thu-dec-17-review-electron-configuration}
+
+课堂内容
+:   [电子排布 (electron configuration)](units/01-foundations-1/electron-configuration.md)——因为很多同学忘了，所以复习了一遍：各亚层的容量（$s^2$、$p^6$、$d^{10}$、$f^{14}$）、[洪特规则 (Hund's rule)](units/01-foundations-1/electron-configuration.md#hunds-rule) 和 [构造原理图 (Aufbau diagram)](units/01-foundations-1/electron-configuration.md#aufbau-rule)
+:   [Zn 与 Zn²⁺](units/01-foundations-1/electron-configuration.md#atoms-and-their-ions)——填充顺序与按能级书写的顺序；去掉价层（$4s^2$）就得到离子
+
+笔记本
+:   [笔记本 1 第 119–120 页](scans/1.md#p119)
 
 ### 12 月 14 日（周一）——电镀与浓差电池 {#mon-dec-14-electroplating-concentration-cells}
 
